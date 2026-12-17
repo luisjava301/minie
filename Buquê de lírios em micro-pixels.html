@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buquê de lírios em micro-pixels</title>
+<meta name="claude:search" content="Animação 3D interativa em estilo voxel: uma borboleta azul sobe em espiral largando brilho e, onde o brilho cai, nasce um buquê de lírios cor-de-rosa embrulhado em papel com laço. Dá para girar e dar zoom. Visual de pixel art / micro-pixels sobre fundo preto.">
+<style>
+:root{color-scheme:dark;--bg:#000;--fg:#f4eef0;--glass:rgba(14,11,16,.66);--line:rgba(255,255,255,.16);--pink:#f2b6cb;--blue:#4cc9ff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;image-rendering:pixelated;background:#000}
+canvas:active{cursor:grabbing}
+.bar{position:fixed;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;padding:0 12px}
+.top{top:calc(14px + env(safe-area-inset-top,0px))}
+.bot{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.pill{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px;padding:6px 14px;display:flex;align-items:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.prog{width:min(260px,60vw);height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--pink))}
+.ctl{pointer-events:auto;padding:4px}
+button{font:inherit;color:var(--fg);background:none;border:0;border-radius:999px;padding:7px 14px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.1)}
+button:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+.hint{font-size:12px;color:rgba(244,238,240,.55);text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Buquê de lírios em micro-pixels com uma borboleta azul"></canvas>
+<audio id="bgm" src="musica.mp3" autoplay loop preload="auto"></audio>
+<div class="bar top"><div class="pill"><span class="dot" id="dot"></span><span id="st">A borboleta desperta…</span></div></div>
+<div class="bar bot">
+  <div class="prog"><i id="pg"></i></div>
+  <div class="pill ctl"><button id="rp" type="button">Reproduzir de novo</button><button id="pz" type="button">Pausar</button></div>
+  <div class="hint" id="hint">Arraste para girar · role ou pince para dar zoom</div>
+</div>
+<script>
+(()=>{
+const TAU=Math.PI*2,cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+const sm=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const mx=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const rp=(t,s)=>{for(let i=1;i<s.length;i++)if(t<=s[i][0]||i==s.length-1)return mx(s[i-1][1],s[i][1],cl((t-s[i-1][0])/(s[i][0]-s[i-1][0]),0,1))};
+let sd=20261217;const rnd=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// ---- linha do tempo
+const H0=1.7,R0=10,L0=12.4;
+const SP=(y,d,j)=>Math.max(H0+(y+1.55)/3.5*(R0-H0)+.55+d+j*rnd(),H0+.35);
+// ---- paleta
+const PD=hx('#6e4e55'),PM=hx('#9e737c'),PB=hx('#b88f98'),PL=hx('#d4aeb6'),PR=hx('#f8e8ed');
+const RD=hx('#b88a96'),RB=hx('#e6c3cc'),RL=hx('#f6e6ea');
+const GD=hx('#1c3a24'),GM=hx('#2f5d3a'),GL=hx('#4f8a5b'),IS=hx('#40292f');
+const LE=hx('#fff2f6'),LP=hx('#f7d6df'),LS=hx('#ec86ab'),LK=hx('#d95b88'),LD=hx('#bf3a69'),LT=hx('#6e0c30'),TG=hx('#c4da84');
+// ---- nuvem de pontos
+const D=[];
+const add=(x,y,z,nx,ny,nz,c,sz,sp)=>{const l=Math.hypot(nx,ny,nz)||1;D.push(x,y,z,nx/l,ny/l,nz/l,c[0],c[1],c[2],sz,sp)};
+const pr=s=>s<.22?lerp(.4,.23,sm(0,1,s/.22)):.23+1.23*Math.pow(cl((s-.22)/.78,0,1),.85);
+// papel de embrulho (dobras, trama, amostragem por baixa discrepância)
+for(let i=0;i<84;i++){const s=i/83;for(let j=0;j<300;j++){
+ const a=j/300*TAU,ca=Math.cos(a),sa=Math.sin(a),fold=Math.sin(a*8+s*2.1)*.055+Math.cos(a*4-s*1.6)*.038,rad=pr(s)+fold*(.35+.65*s),
+ y=-1.45+1.83*s+sm(.7,1,s)*Math.sin(a*5+.4)*.14+sm(.62,1,s)*Math.max(0,-sa)*.24;
+ if(!(((i*.7549+j*.5698)%1)<Math.min(1,1.15*rad/1.46)||s>.985))continue;
+ const wv=((i+j)&1?.065:-.065)+((i%4==0||j%4==0)?-.045:.035),
+ tn=cl(.52+fold*1.8+s*.22+wv-Math.exp(-(((s-.22)/.06)**2))*.34-(s>.75?Math.max(0,-sa)*.12:0),0,1);
+ let c=rp(tn,[[0,PD],[.4,PM],[.75,PB],[1,PL]]);c=mx(c,PR,sm(.92,1,s)*.8);
+ add(ca*rad,y,sa*rad*.87,ca,.3,sa,c,.036,SP(y,0,.14));
+ if(i>28&&((i*.7549+(j+37)*.5698)%1)<.9*rad/1.46)add(ca*rad*.965,y-.02,sa*rad*.84,-ca,-.3,-sa,mx(PD,PM,tn*.9),.036,SP(y,.05,.14));
+}}
+// caules
+for(let k=0;k<26;k++){const an=rnd()*TAU,rb=rnd()*.16,sp=1+rnd()*.7,bx=Math.cos(an)*rb,bz=Math.sin(an)*rb;
+ for(let t=0;t<36;t++){const f=t/35,y=lerp(-1.95,-.95,f);for(let q=0;q<8;q++){const p=q/8*TAU;
+  add(lerp(bx,bx*sp,f)+Math.cos(p)*.028,y,lerp(bz,bz*sp,f)+Math.sin(p)*.028,Math.cos(p),0,Math.sin(p),mx(hx('#3d5a30'),hx('#7aa05a'),rnd()),.034,SP(y,0,.1))}}}
+// laço: volta, nó, argolas, pontas
+const wy=-1.45+1.83*.22,sOf=y=>(y+1.45)/1.83,zf=(x,r)=>.87*Math.sqrt(Math.max(r*r-x*x,.012))+.03,rw=pr(.22)+.075;
+for(let h=-2;h<=2;h++){const y=wy+h*.024,r=pr(sOf(y))+.075;for(let j=0;j<96;j++){const a=j/96*TAU;
+ add(Math.cos(a)*r,y,Math.sin(a)*r*.87,Math.cos(a),.15,Math.sin(a),h>0?RL:h<0?RD:RB,.028,SP(y,.25,.06))}}
+for(let i=-4;i<=4;i++)for(let j=-3;j<=3;j++)add(i*.024,wy+j*.024,zf(i*.024,rw)+.02+Math.cos(i*.4)*.018,0,.2,1,mx(RB,RL,1-(Math.abs(i)+Math.abs(j))/8),.028,SP(wy,.35,.05));
+for(const sd2 of[-1,1]){
+ for(let k=0;k<48;k++){const a=k/48*TAU,x=sd2*(.15+Math.cos(a)*.11);for(let w=-2;w<=2;w++){const y=wy+.06+Math.sin(a)*.095+w*.014;
+  add(x,y,zf(x,rw)+.012,sd2*.3,.3,1,Math.sin(a)>.1?RL:mx(RD,RB,.65),.027,SP(y,.4,.05))}}
+ for(let k=0;k<30;k++){const f=k/29,y=wy-.03-f*.46;for(let w=-2;w<=2;w++){const x=sd2*(.05+f*.2+Math.sin(f*3.5)*.02)+w*.016;
+  add(x,y,zf(x,pr(sOf(y))+.03),0,.1,1,mx(RL,RD,f*.55+Math.abs(w)*.08),.027,SP(y,.35,.05))}}}
+// folhas
+for(let l=0;l<46;l++){const an=rnd()*TAU,el=.18+rnd()*.82,len=.55+rnd()*.6,br=.25+rnd()*.55,by=.22+rnd()*.53,
+ bx=Math.cos(an)*br,bz=Math.sin(an)*br*.88,dx=Math.cos(an)*Math.cos(el),dy=Math.sin(el),dz=Math.sin(an)*Math.cos(el),nt=Math.max(8,len/.03|0);
+ for(let u=0;u<nt;u++){const t=u/(nt-1),hw=Math.pow(Math.sin(t*Math.PI),.8)*.115;for(let w=-3;w<=3;w++){const wf=w/3;
+  const y=by+dy*len*t-t*t*.28+(1-Math.abs(wf))*.02,c=mx(rp(cl(t*.8+(1-Math.abs(wf))*.25,0,1),[[0,GD],[.55,GM],[1,GL]]),[0,0,0],rnd()*.12);
+  add(bx+dx*len*t-Math.sin(an)*hw*wf,y,bz+dz*len*t+Math.cos(an)*hw*wf,0,1,0,c,.03,SP(y,.15,.2))}}}
+// preenchimento escuro + mosquitinho
+for(let k=0;k<2300;k++){const th=rnd()*TAU,ph=rnd()*Math.PI*.54,r=.3+rnd()*.8,x=Math.sin(ph)*Math.cos(th)*r*1.16,y=.3+Math.cos(ph)*r*.86,z=Math.sin(ph)*Math.sin(th)*r*.92;
+ add(x,y,z,x,y-.2,z,rnd()>.35?mx(GD,GM,rnd()):IS,.05,SP(y,.1,.25))}
+for(let k=0;k<380;k++){const th=rnd()*TAU,ph=rnd()*Math.PI*.44,r=.86+rnd()*.55,x=Math.sin(ph)*Math.cos(th)*r*1.1,y=.42+Math.cos(ph)*r*.94,z=Math.sin(ph)*Math.sin(th)*r*.94,w=rnd()<.5;
+ add(x,y,z,x,y,z,w?LE:mx(LK,LP,rnd()),w?.024:.03,SP(y,.45,.8))}
+// lírios Stargazer
+const LS_=.8;
+function lily(cx,cy,cz,yaw,pit,sc,dl){sc*=LS_;const cp=Math.cos(pit),sp=Math.sin(pit),cy_=Math.cos(yaw),sy=Math.sin(yaw),s0=SP(cy,dl,0);
+ const T=(x,y,z)=>{const y1=y*cp-z*sp,z1=y*sp+z*cp;return[cx+sc*(x*cy_+z1*sy),cy+sc*y1,cz+sc*(-x*sy+z1*cy_)]};
+ const Nn=(x,y,z)=>{const y1=y*cp-z*sp,z1=y*sp+z*cp;return[x*cy_+z1*sy,y1,-x*sy+z1*cy_]};
+ for(let p=0;p<6;p++){const pa=p/6*TAU+(p%2?-.04:.04),ca=Math.cos(pa),sa=Math.sin(pa);
+  for(let u=0;u<34;u++){const t=u/33,pw=Math.sin(Math.pow(t,.72)*Math.PI)*.215,rad=.04+t*.56;
+   for(let w=-8;w<=8;w++){const wf=w/8,aw=Math.abs(wf),sd3=wf*pw,lx=ca*rad-sa*sd3,ly=sa*rad+ca*sd3,
+    lz=.04+Math.sin(t*2.15)*.095-t*t*.25+Math.cos(wf*Math.PI/2)*.032+Math.sin(t*10+pa*2)*.012*aw*t;
+    let c=rp(cl((t-.2)/.65,0,1),[[0,LD],[.5,LK],[1,LS]]);
+    c=mx(c,mx(LP,LE,sm(.75,1,Math.max(aw,t))),Math.min(1,Math.max(sm(.62,1,aw),sm(.8,1,t)))*.92);
+    c=mx(c,LP,Math.exp(-((wf/.1)**2))*sm(.2,.45,t)*.28);
+    if(rnd()<.17&&t>.22&&t<.74&&aw<.62)c=LT;
+    c=mx(c,TG,1-sm(.07,.22,t));const j=.96+.08*rnd(),q=T(lx,ly,lz),n=Nn(ca*.22,sa*.22,.94);
+    add(q[0],q[1],q[2],n[0],n[1],n[2],[c[0]*j,c[1]*j,c[2]*j],.027*sc,s0+t*.8+rnd()*.15)}}}
+ for(let k=0;k<6;k++){const a=k/6*TAU+.26;for(let i=1;i<=9;i++){const f=i/9,r=.07*f+.07*f*f,q=T(Math.cos(a)*r,Math.sin(a)*r,.05+f*.3),n=Nn(0,.3,1);
+  add(q[0],q[1],q[2],n[0],n[1],n[2],i>=8?mx(hx('#e69500'),hx('#ffd166'),rnd()):hx('#f8f2e8'),i>=8?.03*sc:.02*sc,s0+.7+f*.1)}}
+ for(let i=1;i<=12;i++){const f=i/12,q=T(.02*f*f,-.02*f*f,.04+f*.4);add(q[0],q[1],q[2],0,.3,1,mx(hx('#dfe8b8'),hx('#e87da3'),sm(.7,1,f)),.026*sc,s0+.7)}}
+[[-.68,.68,.68,-.45,-.34,1.04,0],[.06,.44,.82,.06,-.24,1.12,.05],[.74,.64,.6,.5,-.34,1.04,.1],[-.22,.96,.54,-.18,-.58,1.04,.25],[.44,.98,.46,.26,-.62,1.05,.3],
+ [-.98,.88,.14,-.94,-.42,.96,.2],[.98,.88,.14,.94,-.42,.96,.22],[.04,1.25,.2,.02,-.88,1.04,.35],[-.56,1.22,-.05,-.52,-.9,.95,.35],[.58,1.2,-.08,.52,-.9,.95,.38],
+ [-.64,.72,-.58,-2.35,-.45,.96,.15],[.04,.66,-.74,3.1,-.38,1.02,.1],[.66,.7,-.56,2.32,-.45,.96,.15]].forEach(a=>lily(...a));
+const N=D.length/11,F=new Float32Array(D),B=(i,o)=>F[i*11+o];
+// ---- borboleta (asas simétricas articuladas)
+const BW=[],BC=[],BS=[];
+{const BR=hx('#1a6eff'),BE=hx('#009dff'),BY=hx('#4cc9ff'),BO=hx('#0a1426'),SK=hx('#ebf8ff'),R=46,Cn=38;
+ for(let r=0;r<R;r++){const v=r/(R-1),sf=Math.pow(Math.sin(Math.PI*Math.pow(cl(v/.6,0,1),.72)),.75),sh=.62*Math.pow(Math.sin(Math.PI*cl((v-.5)/.5,0,1)),.9),span=Math.max(sf,sh);
+  for(let c=0;c<Cn;c++){const xf=c/(Cn-1)*span,g=xf/Math.max(span,.001),lx=.02+.42*xf,lz=(.5-v)*.52+.16*xf*Math.exp(-((v/.35)**2));
+   const bd=g>.8||v<.06||v>.94;let col=rp(g,[[0,BR],[.5,BE],[1,BY]]);
+   if(c%7==0&&g>.12)col=mx(col,[0,0,0],.28);col=mx(col,BY,(.5+.5*Math.sin(v*9+g*5))*.18);
+   if(bd)col=(rnd()<.25&&g>.88)?SK:BO;
+   for(const s of[-1,1]){BW.push(s*lx,lz);BC.push(col);BS.push(s)}}}
+ for(let i=0;i<22;i++){BW.push(0,-.27+i*.0245);BC.push(BO);BS.push(0)}
+ for(const s of[-1,1])for(let i=0;i<8;i++){BW.push(s*(.01+.1*i/7),.27+.2*i/7);BC.push(BO);BS.push(0)}}
+const NB=BS.length;
+const al=(a,b,t)=>a+(((b-a+Math.PI)%TAU+TAU)%TAU-Math.PI)*t;
+const fl=t=>{if(t<=H0){const w=1-sm(H0-.7,H0,t);return[.1*Math.sin(1.3*t)*w,-1.55+.06*Math.sin(2.1*t)*w,.9+.05*Math.cos(1.7*t)*w]}
+ const p=(Math.min(t,R0)-H0)/(R0-H0),a=Math.PI/2+TAU*3.2*p,r=lerp(.9,1.55,sm(0,.35,p));
+ return[Math.cos(a)*r,lerp(-1.55,1.95,p)+.05*Math.sin(3.1*t),Math.sin(a)*r*.92]};
+const REST=[-.52,1.28,.78];
+function pose(t){let pos,yaw,pit,sc=1;
+ if(t<R0){pos=fl(t);const a=fl(t+.03),b=fl(Math.max(t-.03,0)),vx=(a[0]-b[0])/.06,vz=(a[2]-b[2])/.06;
+  yaw=al(0,Math.atan2(vx,vz),sm(.05,.6,Math.hypot(vx,vz)));pit=lerp(-1.3,-.95,sm(H0,H0+1,t))}
+ else{const e=fl(R0),a=fl(R0),b=fl(R0-.06),ye=Math.atan2((a[0]-b[0]),(a[2]-b[2])),k=sm(R0,L0,t);
+  pos=[0,1,2].map(i=>lerp(e[i],REST[i],k));pos[1]+=Math.sin(k*Math.PI)*.22;yaw=al(ye,.18,k);pit=lerp(-.95,-1.38,k);sc=lerp(1,1.15,k);
+  if(t>L0){pos=[REST[0]+Math.sin(t*1.1)*.01,REST[1]+Math.sin(t*1.6)*.014,REST[2]];yaw=.18+Math.sin(t*.7)*.03}}
+ return{pos,yaw,pit,sc}}
+// ---- brilho
+const PAL=[[255,255,255],[125,211,252],[186,230,253],[251,207,232],[254,240,138]];
+let spk=[];
+function emit(t,dt){const r=t<.3?0:t<H0?70:t<R0?260:t<L0?lerp(160,40,(t-R0)/(L0-R0)):14,n=r*dt+Math.random()|0;if(!n)return;const o=pose(t).pos;
+ for(let i=0;i<n;i++)spk.push({p:[o[0]+(Math.random()-.5)*.35,o[1]+(Math.random()-.5)*.35,o[2]+(Math.random()-.5)*.35],v:[(Math.random()-.5)*.2,-(.25+Math.random()*.5),(Math.random()-.5)*.2],l:1,d:.32+Math.random()*.35,c:PAL[Math.random()*5|0]})}
+// ---- estado da renderização
+const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d');
+let W,Hh,img,u32,zb,T=0,paused=false,ph=0,azU=0,elU=0,zU=1,last=performance.now();
+// ---- áudio automático (musica.mp3 ou melodia ambiente fallback)
+const bgm=$('bgm'),hintEl=$('hint'),BASE_HINT='Arraste para girar · role ou pince para dar zoom';
+const AUDIO_VOL=.65;
+let activeMode='file',fileMissing=false,needsGesture=false;
+let ac=null,synthGain=null,synthBus=null,delayIn=null;
+let chordTimer=0,lastChord=-1,noteAcc=0,arpIdx=0;
+const CHORDS=[
+ {pad:[146.83,220.00,277.18,329.63],arp:[293.66,369.99,440.00,554.37,659.25,739.99]},
+ {pad:[123.47,185.00,220.00,293.66],arp:[246.94,293.66,369.99,440.00,554.37,587.33]},
+ {pad:[196.00,246.94,293.66,369.99],arp:[293.66,369.99,493.88,587.33,659.25,739.99]},
+ {pad:[164.81,220.00,293.66,329.63],arp:[220.00,329.63,440.00,554.37,587.33,659.25]}
+];
+function updateHint(){
+ hintEl.textContent=needsGesture&&!paused?BASE_HINT+' · toque na tela para liberar o som':BASE_HINT;
+}
+function initSynth(){
+ if(ac)return;
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ ac=new AC();
+ synthGain=ac.createGain();synthGain.gain.value=0;synthGain.connect(ac.destination);
+ const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.connect(synthGain);
+ synthBus=ac.createGain();synthBus.gain.value=1;synthBus.connect(lp);
+ delayIn=ac.createGain();delayIn.gain.value=.34;
+ const dl=ac.createDelay(1),fb=ac.createGain(),dlp=ac.createBiquadFilter();
+ dl.delayTime.value=.34;fb.gain.value=.28;dlp.type='lowpass';dlp.frequency.value=1800;
+ delayIn.connect(dl);dl.connect(dlp);dlp.connect(fb);fb.connect(dl);dlp.connect(synthBus);
+ ac.onstatechange=()=>{
+  if(activeMode==='synth'){
+   needsGesture=ac.state!=='running';
+   setSynthGain();updateHint();
+  }
+ };
+}
+function setSynthGain(){
+ if(!synthGain||!ac)return;
+ const on=activeMode==='synth'&&!paused&&ac.state==='running';
+ synthGain.gain.setTargetAtTime(on?AUDIO_VOL*.55:0,ac.currentTime,on?.12:.06);
+}
+function playTone(freq,dur,gainPeak,type,useDelay){
+ if(!ac||!synthBus)return;
+ const now=ac.currentTime,osc=ac.createOscillator(),g=ac.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,now);
+ g.gain.setValueAtTime(.0001,now);
+ g.gain.linearRampToValueAtTime(gainPeak,now+.028);
+ g.gain.exponentialRampToValueAtTime(.0001,now+dur);
+ osc.connect(g);g.connect(synthBus);if(useDelay&&delayIn)g.connect(delayIn);
+ osc.start(now);osc.stop(now+dur+.08);
+}
+function playPadChord(freqs,dur,gainPeak){
+ if(!ac||!synthBus)return;
+ const now=ac.currentTime;
+ for(const f of freqs){
+  const osc=ac.createOscillator(),g=ac.createGain();
+  osc.type='sine';osc.frequency.setValueAtTime(f,now);
+  g.gain.setValueAtTime(.0001,now);
+  g.gain.linearRampToValueAtTime(gainPeak,now+1.1);
+  g.gain.setValueAtTime(gainPeak*.9,now+Math.max(1.2,dur-1.4));
+  g.gain.exponentialRampToValueAtTime(.0001,now+dur);
+  osc.connect(g);g.connect(synthBus);
+  osc.start(now);osc.stop(now+dur+.1);
+ }
+}
+function tickSynth(dt){
+ if(activeMode!=='synth'||paused||!ac||ac.state!=='running')return;
+ let chordDur=4.6,noteDur=.95,noteGain=.048,padGain=.035,oct=1;
+ if(T<H0){chordDur=4.2;noteDur=.85;noteGain=.055;padGain=.032;oct=2}
+ else if(T<R0){chordDur=3.2;noteDur=.26;noteGain=.068;padGain=.042;oct=1}
+ else if(T<L0){chordDur=3.6;noteDur=.38;noteGain=.052;padGain=.038;oct=1}
+ chordTimer+=dt;
+ if(lastChord===-1||chordTimer>=chordDur){
+  chordTimer=0;lastChord=(lastChord+1)%CHORDS.length;
+  playPadChord(CHORDS[lastChord].pad,chordDur+1.1,padGain);
+ }
+ noteAcc+=dt;
+ if(noteAcc>=noteDur){
+  noteAcc=0;
+  const arp=CHORDS[lastChord].arp,p=T<R0?cl((T-H0)/(R0-H0),0,1):.5;
+  const idx=T>=H0&&T<R0?(arpIdx++)%arp.length:(Math.random()*arp.length|0);
+  const mul=(oct===2||(T>=L0&&Math.random()<.35))?2:(p>.72&&idx>=4?2:1);
+  playTone(arp[idx]*mul,1.5+Math.random()*.7,noteGain*(.8+.35*Math.random()),'triangle',true);
+ }
+}
+function startSynth(){
+ initSynth();if(!ac)return;
+ activeMode='synth';
+ try{bgm.pause()}catch{}
+ if(ac.state==='running'){needsGesture=false;setSynthGain();updateHint();return}
+ needsGesture=true;updateHint();
+ ac.resume().then(()=>{
+  needsGesture=ac.state!=='running';
+  setSynthGain();updateHint();
+ }).catch(()=>{needsGesture=true;updateHint()});
+}
+function stopSynth(){
+ if(synthGain&&ac)synthGain.gain.setTargetAtTime(0,ac.currentTime,.06);
+}
+function playActive(){
+ if(paused){
+  try{bgm.pause()}catch{}
+  setSynthGain();updateHint();return;
+ }
+ if(bgm.error)fileMissing=true;
+ if(!fileMissing){
+  activeMode='file';stopSynth();bgm.volume=AUDIO_VOL;bgm.muted=false;
+  const p=bgm.play();
+  if(p&&p.then){
+   p.then(()=>{needsGesture=false;updateHint()}).catch(err=>{
+    if(err&&err.name==='AbortError')return;
+    if(err&&err.name==='NotAllowedError'){needsGesture=true;updateHint();return}
+    fileMissing=true;startSynth();
+   });
+  }else{needsGesture=false;updateHint()}
+ }else{
+  startSynth();
+ }
+}
+function resetAudioTimeline(){
+ chordTimer=0;lastChord=-1;noteAcc=0;arpIdx=0;
+ if(activeMode==='file'){try{bgm.currentTime=0}catch{}}
+}
+function unlockAudio(e){
+ if(paused||!needsGesture)return;
+ if(e&&e.target&&e.target.id==='pz')return;
+ playActive();
+}
+bgm.addEventListener('canplay',()=>{
+ if(bgm.error)return;
+ fileMissing=false;
+ if(!paused&&activeMode==='synth')playActive();
+});
+bgm.addEventListener('error',()=>{
+ fileMissing=true;
+ if(!paused)startSynth();
+});
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{passive:true}));
+// ---- render
+function size(){const iw=innerWidth,ih=innerHeight,k=Math.sqrt(400000/(iw*ih));W=Math.round(iw*k);Hh=Math.round(ih*k);cv.width=W;cv.height=Hh;
+ img=cx.createImageData(W,Hh);u32=new Uint32Array(img.data.buffer);zb=new Float32Array(W*Hh)}
+const pk=(r,g,b)=>(255<<24)|(cl(b,0,255)<<16)|(cl(g,0,255)<<8)|cl(r,0,255);
+function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;
+ if(!paused){T+=dt;emit(T,dt);tickSynth(dt);const fr=lerp(2.6,.9,sm(R0,L0,T));ph+=TAU*fr*dt;
+  for(const s of spk){s.p[0]+=s.v[0]*dt;s.p[1]+=s.v[1]*dt;s.p[2]+=s.v[2]*dt;s.v[1]-=.45*dt;s.l-=s.d*dt}spk=spk.filter(s=>s.l>0)}
+ const az=.05+azU+.3*Math.sin(TAU*T/16),el=cl(.2+elU,-.6,1),ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el),
+  S0=Math.min(W/4.6,Hh/5),fov=S0*6.5*lerp(1,1.22,sm(R0,L0+2,T))*zU,cX=W/2,cY=Hh*.53,YC=.05;
+ zb.fill(1e9);u32.fill(0xff000000);
+ const splat=(x,y,z,sz,c,dk)=>{const dz=6.5-z;if(dz<.3)return;const s=fov/dz,b=cl(Math.floor(sz*s+.5),1,8),x0=Math.floor(cX+x*s-b/2+.5),y0=Math.floor(cY-y*s-b/2+.5);
+  for(let dy=0;dy<b;dy++){const yy=y0+dy;if(yy<0||yy>=Hh)continue;for(let dx=0;dx<b;dx++){const xx=x0+dx;if(xx<0||xx>=W)continue;const i=yy*W+xx;
+   if(dz<zb[i]){zb[i]=dz;u32[i]=(b>=3&&(dx==b-1||dy==b-1))?dk:c}}}};
+ const rot=(x,y,z)=>{const x1=x*ca+z*sa,z1=-x*sa+z*ca;return[x1,y*ce-z1*se,y*se+z1*ce]};
+ for(let i=0;i<N;i++){const sp=B(i,10);if(T<sp)continue;const age=T-sp,k=Math.min(1,age/.75),fall=(1-k)**3,
+  q=rot(B(i,0),B(i,1)+fall*.32-YC,B(i,2)),n=rot(B(i,3),B(i,4),B(i,5)),sg=n[2]<0?-1:1,
+  sh=.62+.62*Math.max(0,sg*(n[0]*-.35+n[1]*.75+n[2]*.55)/.98),f=Math.max(0,1-age/.6)**1.6,
+  r=B(i,6)*sh*(1-f)+220*f,g=B(i,7)*sh*(1-f)+240*f,b=B(i,8)*sh*(1-f)+255*f;
+  splat(q[0],q[1],q[2],B(i,9)*(.55+.45*sm(0,.3,age)),pk(r,g,b),pk(r*.58,g*.58,b*.58))}
+ // borboleta
+ const po=pose(T),amp=lerp(.95,.32,sm(R0,L0,T)),fp=amp*Math.sin(ph),cp=Math.cos(po.pit),sp2=Math.sin(po.pit),cy2=Math.cos(po.yaw),sy2=Math.sin(po.yaw);
+ for(let i=0;i<NB;i++){let x=BW[i*2],y=0,z=BW[i*2+1];const s=BS[i];
+  if(s){const a=fp*s,c=Math.cos(a),sn=Math.sin(a);y=x*sn;x=x*c}
+  const y1=y*cp-z*sp2,z1=y*sp2+z*cp,wx=po.pos[0]+po.sc*(x*cy2+z1*sy2),wy=po.pos[1]+po.sc*y1-YC,wz=po.pos[2]+po.sc*(-x*sy2+z1*cy2),q=rot(wx,wy,wz),c=BC[i];
+  splat(q[0],q[1],q[2],(s?.016:.026)*po.sc,pk(c[0]*1.05,c[1]*1.05,c[2]*1.05),pk(c[0]*.6,c[1]*.6,c[2]*.6))}
+ // halo azul
+ {const q=rot(po.pos[0],po.pos[1]-YC,po.pos[2]),s=fov/(6.5-q[2]),R=Math.max(4,.62*s)|0,px=cX+q[0]*s,py=cY-q[1]*s;
+  for(let yy=Math.max(0,py-R|0);yy<Math.min(Hh,py+R);yy++)for(let xx=Math.max(0,px-R|0);xx<Math.min(W,px+R);xx++){const d=((xx-px)**2+(yy-py)**2)/(R*R);if(d>=1)continue;
+   const g=Math.exp(-d*3.2)*.3,i=yy*W+xx,v=u32[i];u32[i]=pk((v&255)+60*g,((v>>8)&255)+160*g,((v>>16)&255)+255*g)}}
+ // partículas aditivas (com oclusão)
+ for(const s of spk){const q=rot(s.p[0],s.p[1]-YC,s.p[2]),dz=6.5-q[2];if(dz<.3)continue;const k=fov/dz,x=Math.round(cX+q[0]*k),y=Math.round(cY-q[1]*k);
+  if(x<1||y<1||x>=W-1||y>=Hh-1||zb[y*W+x]<dz-.04)continue;const a=Math.pow(s.l,.8)*.95;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const w=(dx||dy)?((dx&&dy)?.3:.55):1,i=(y+dy)*W+x+dx,v=u32[i];u32[i]=pk((v&255)+s.c[0]*a*w,((v>>8)&255)+s.c[1]*a*w,((v>>16)&255)+s.c[2]*a*w)}}
+ cx.putImageData(img,0,0);
+ $('pg').style.width=(cl(T/L0,0,1)*100).toFixed(1)+'%';
+ const st=T<H0?'A borboleta desperta…':T<R0?'O buquê nasce onde o brilho cai…':'Buquê completo';$('st').textContent=st;
+ $('dot').style.background=T<H0?'#4cc9ff':T<R0?'#f472b6':'#fda4af';
+ requestAnimationFrame(frame)}
+// ---- controles
+$('rp').onclick=()=>{T=0;ph=0;spk=[];paused=false;$('pz').textContent='Pausar';resetAudioTimeline();playActive()};
+$('pz').onclick=()=>{paused=!paused;$('pz').textContent=paused?'Continuar':'Pausar';playActive()};
+const ptr=new Map();let pd=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);pd=0});
+cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;
+ if(ptr.size==2){const a=[...ptr.values()],d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  const b=[...ptr.values()],d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);zU=cl(zU*(d1/Math.max(d0,1)),.6,2.2);return}
+ azU+=(e.clientX-o[0])*.008;elU=cl(elU+(e.clientY-o[1])*.006,-.8,.8);ptr.set(e.pointerId,[e.clientX,e.clientY])});
+const up=e=>ptr.delete(e.pointerId);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zU=cl(zU*Math.exp(-e.deltaY*.001),.6,2.2)},{passive:false});
+addEventListener('resize',size);size();playActive();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
