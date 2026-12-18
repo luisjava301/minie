@@ -4,37 +4,189 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Buquê de lírios em micro-pixels</title>
-<meta name="claude:search" content="Animação 3D interativa em estilo voxel: uma borboleta azul sobe em espiral largando brilho e, onde o brilho cai, nasce um buquê de lírios cor-de-rosa embrulhado em papel com laço. Dá para girar e dar zoom. Visual de pixel art / micro-pixels sobre fundo preto.">
+<meta name="claude:search" content="Animação 3D interativa em estilo voxel: uma borboleta azul sobe em espiral largando brilho e, onde o brilho cai, nasce um buquê de lírios cor-de-rosa embrulhado em papel com laço. Inclui boneco 3D explorador e gerador inteligente de wallpaper no tamanho de tela do dispositivo.">
 <style>
-:root{color-scheme:dark;--bg:#000;--fg:#f4eef0;--glass:rgba(14,11,16,.66);--line:rgba(255,255,255,.16);--pink:#f2b6cb;--blue:#4cc9ff;
+:root{color-scheme:dark;--bg:#000;--fg:#f4eef0;--glass:rgba(14,11,16,.72);--line:rgba(255,255,255,.16);--pink:#f2b6cb;--blue:#4cc9ff;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;image-rendering:pixelated;background:#000}
-canvas:active{cursor:grabbing}
-.bar{position:fixed;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;padding:0 12px}
-.top{top:calc(14px + env(safe-area-inset-top,0px))}
-.bot{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13.5px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;image-rendering:pixelated;background:#000}
+canvas#c:active{cursor:grabbing}
+.bar{position:fixed;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;padding:0 10px;z-index:10}
+.top{top:calc(12px + env(safe-area-inset-top,0px))}
+.bot{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .pill{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px;padding:6px 14px;display:flex;align-items:center;gap:8px}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue);flex-shrink:0}
 .prog{width:min(260px,60vw);height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--pink))}
-.ctl{pointer-events:auto;padding:4px}
-button{font:inherit;color:var(--fg);background:none;border:0;border-radius:999px;padding:7px 14px;cursor:pointer}
+.ctl{pointer-events:auto;padding:4px 6px;flex-wrap:wrap;justify-content:center;gap:2px;max-width:min(97vw,860px);border-radius:24px}
+button{font:inherit;color:var(--fg);background:none;border:0;border-radius:999px;padding:6px 11px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
 button:hover{background:rgba(255,255,255,.1)}
-button:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
-.hint{font-size:12px;color:rgba(244,238,240,.55);text-align:center}
+button:focus-visible,select:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+button.act{background:rgba(76,201,255,.2);color:var(--blue)}
+button.actp{background:rgba(242,182,203,.2);color:var(--pink)}
+button.wpbtn{background:linear-gradient(135deg,rgba(76,201,255,.22),rgba(242,182,203,.22));border:1px solid rgba(255,255,255,.2)}
+button.wpbtn:hover{background:linear-gradient(135deg,rgba(76,201,255,.34),rgba(242,182,203,.34))}
+.sep{width:1px;height:18px;background:var(--line);margin:0 3px}
+.szbox{display:inline-flex;align-items:center;gap:4px;padding:0 2px}
+.szbox button{padding:4px 9px;font-weight:600}
+.szbox input{width:74px;accent-color:var(--blue);cursor:pointer;vertical-align:middle}
+.szv{min-width:38px;text-align:center;font-size:12px;color:rgba(244,238,240,.85);font-variant-numeric:tabular-nums}
+.hint{font-size:11.5px;color:rgba(244,238,240,.58);text-align:center;max-width:94vw}
+
+/* Controles de toque para celular/tablet */
+.tpad{display:none;position:fixed;left:14px;right:14px;bottom:calc(130px + env(safe-area-inset-bottom,0px));justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:9}
+.joy{width:96px;height:96px;border-radius:50%;background:rgba(14,11,16,.46);border:1px solid var(--line);position:relative;pointer-events:auto;touch-action:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.jk{width:38px;height:38px;border-radius:50%;background:rgba(76,201,255,.35);border:1px solid rgba(76,201,255,.7);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.vcol{display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.vbtn{width:46px;height:46px;border-radius:50%;background:rgba(14,11,16,.55);border:1px solid var(--line);color:var(--fg);font-size:18px;display:flex;align-items:center;justify-content:center;padding:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.vbtn:active,.vbtn.on{background:rgba(76,201,255,.32);border-color:var(--blue)}
+
+/* Modal gerador de wallpaper */
+.wp-ov{position:fixed;inset:0;z-index:40;background:rgba(4,3,8,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));touch-action:auto}
+.wp-ov[hidden]{display:none}
+.wp-card{width:min(96vw,780px);max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch;background:rgba(15,12,19,.92);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:16px;box-shadow:0 24px 64px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:12px}
+.wp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.wp-title{font-size:16px;font-weight:650;margin:0;color:var(--fg)}
+.wp-sub{font-size:12px;color:rgba(244,238,240,.66);margin-top:2px}
+.wp-close{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);font-size:18px;flex-shrink:0}
+.wp-body{display:grid;grid-template-columns:1.2fr .9fr;gap:14px;align-items:start}
+.wp-prev-wrap{position:relative;min-height:220px;max-height:54vh;background:#050408;border:1px solid rgba(255,255,255,.12);border-radius:16px;display:flex;align-items:center;justify-content:center;padding:10px;overflow:hidden}
+.wp-prev-wrap img{max-width:100%;max-height:calc(54vh - 20px);width:auto;height:auto;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:block}
+.wp-badge{position:absolute;left:10px;bottom:10px;font-size:11px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.18);color:rgba(244,238,240,.9);font-variant-numeric:tabular-nums;pointer-events:none}
+.wp-loading{position:absolute;inset:0;background:rgba(5,4,8,.82);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--blue);gap:8px;text-align:center;padding:16px}
+.wp-loading[hidden]{display:none}
+.wp-opts{display:flex;flex-direction:column;gap:11px}
+.wp-field{display:flex;flex-direction:column;gap:4px}
+.wp-field label{font-size:11.5px;color:rgba(244,238,240,.72);letter-spacing:.02em}
+.wp-field select{font:inherit;color:var(--fg);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}
+.wp-field select option{background:#121017;color:var(--fg)}
+.wp-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:3px}
+.wp-seg button{border-radius:9px;padding:7px 8px;font-size:12.5px;color:rgba(244,238,240,.78)}
+.wp-seg button.on{background:rgba(242,182,203,.2);color:var(--pink)}
+.wp-togs{display:flex;flex-direction:column;gap:7px;padding:4px 0}
+.wp-chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;color:rgba(244,238,240,.88)}
+.wp-chk input{accent-color:var(--blue);width:15px;height:15px;cursor:pointer;margin:0}
+.wp-meta{font-size:11.5px;line-height:1.45;color:rgba(244,238,240,.62);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}
+.wp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.wp-pri{flex:1 1 140px;background:linear-gradient(135deg,#38bdf8,#ec86ab);color:#09070d;font-weight:650;padding:10px 14px;border-radius:12px}
+.wp-pri:hover{filter:brightness(1.08);background:linear-gradient(135deg,#38bdf8,#ec86ab)}
+.wp-sec{flex:0 1 auto;background:rgba(255,255,255,.08);border:1px solid var(--line);padding:10px 12px;border-radius:12px}
+.wp-sec[hidden]{display:none}
+.wp-note{font-size:11.5px;color:var(--pink);min-height:16px}
+
+@media(max-width:680px){
+  .wp-body{grid-template-columns:1fr}
+  .wp-prev-wrap{max-height:42vh;min-height:180px}
+  .wp-prev-wrap img{max-height:calc(42vh - 20px)}
+}
+@media(pointer:coarse){
+  .tpad{display:flex}
+  .ctl{padding:4px 5px}
+  button{padding:6px 8px;font-size:12.5px}
+  .sep{display:none}
+  .szbox input{width:56px}
+}
+@media(max-width:620px){
+  .sep{display:none}
+  button{padding:5px 8px;font-size:12px}
+  .szbox input{width:56px}
+  .hint{font-size:10.5px}
+}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Buquê de lírios em micro-pixels com uma borboleta azul"></canvas>
+<canvas id="c" aria-label="Buquê de lírios em micro-pixels com borboleta azul e boneco explorador 3D"></canvas>
 <audio id="bgm" src="musica.mp3" autoplay loop preload="auto"></audio>
-<div class="bar top"><div class="pill"><span class="dot" id="dot"></span><span id="st">A borboleta desperta…</span></div></div>
+
+<div class="bar top">
+  <div class="pill"><span class="dot" id="dot"></span><span id="st">A borboleta desperta…</span></div>
+</div>
+
+<div class="tpad" id="tpad" aria-hidden="true">
+  <div class="joy" id="joy"><div class="jk" id="jk"></div></div>
+  <div class="vcol">
+    <button class="vbtn" id="jup" type="button" title="Subir / Pular">↑</button>
+    <button class="vbtn" id="jdn" type="button" title="Descer">↓</button>
+  </div>
+</div>
+
 <div class="bar bot">
   <div class="prog"><i id="pg"></i></div>
-  <div class="pill ctl"><button id="rp" type="button">Reproduzir de novo</button><button id="pz" type="button">Pausar</button></div>
-  <div class="hint" id="hint">Arraste para girar · role ou pince para dar zoom</div>
+  <div class="pill ctl">
+    <button id="rp" type="button">Reproduzir</button>
+    <button id="pz" type="button">Pausar</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="fm" type="button" title="Alternar Andar / Voar (F)">Andar</button>
+    <button id="cm" type="button" title="Alternar câmera Livre / Seguir (V)">Câm: Livre</button>
+    <span class="sep" aria-hidden="true"></span>
+    <div class="szbox" title="Tamanho do boneco (Q diminui / E aumenta)">
+      <button id="szm" type="button" aria-label="Diminuir boneco">−</button>
+      <input id="sz" type="range" min="0.06" max="1.15" step="0.01" value="1" aria-label="Escala do boneco">
+      <span class="szv" id="szv">100%</span>
+      <button id="szp" type="button" aria-label="Aumentar boneco">+</button>
+    </div>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="wp" class="wpbtn" type="button" title="Gerar wallpaper no tamanho da sua tela (P)">Wallpaper</button>
+  </div>
+  <div class="hint" id="hint">WASD/Setas andar · F voar · Espaço/Shift subir/descer · Q/E tamanho · V câmera · P wallpaper</div>
 </div>
+
+<!-- Modal do gerador inteligente de wallpaper -->
+<div class="wp-ov" id="wpOv" hidden role="dialog" aria-modal="true" aria-labelledby="wpTitle">
+  <div class="wp-card">
+    <div class="wp-head">
+      <div>
+        <h2 class="wp-title" id="wpTitle">Gerador de Wallpaper</h2>
+        <div class="wp-sub" id="wpDetect">Detectando resolução do dispositivo…</div>
+      </div>
+      <button class="wp-close" id="wpClose" type="button" aria-label="Fechar gerador de wallpaper">×</button>
+    </div>
+    <div class="wp-body">
+      <div class="wp-prev-wrap">
+        <img id="wpImg" alt="Prévia do wallpaper gerado">
+        <span class="wp-badge" id="wpBadge">—</span>
+        <div class="wp-loading" id="wpLoad" hidden>Renderizando em alta resolução…</div>
+      </div>
+      <div class="wp-opts">
+        <div class="wp-field">
+          <label for="wpRes">Tamanho da imagem</label>
+          <select id="wpRes">
+            <option value="auto">Automático (tela deste dispositivo)</option>
+            <option value="flip">Automático invertido (trocar retrato/paisagem)</option>
+            <option value="1080x2400">Celular Full HD+ · 1080 × 2400 (9:20)</option>
+            <option value="1170x2532">Celular Retina · 1170 × 2532 (9:19.5)</option>
+            <option value="1366x768">Notebook HD · 1366 × 768 (16:9)</option>
+            <option value="1920x1080">Desktop Full HD · 1920 × 1080 (16:9)</option>
+            <option value="2560x1440">Desktop 2K · 2560 × 1440 (16:9)</option>
+            <option value="3440x1440">Ultrawide · 3440 × 1440 (21:9)</option>
+            <option value="3840x2160">Desktop 4K · 3840 × 2160 (16:9)</option>
+            <option value="2048x2732">Tablet · 2048 × 2732 (3:4)</option>
+          </select>
+        </div>
+        <div class="wp-field">
+          <label>Enquadramento</label>
+          <div class="wp-seg">
+            <button id="wpModeClassic" class="on" type="button">Buquê completo</button>
+            <button id="wpModeCurrent" type="button">Momento atual</button>
+          </div>
+        </div>
+        <div class="wp-togs">
+          <label class="wp-chk"><input id="wpChar" type="checkbox" checked>Incluir boneco 3D</label>
+          <label class="wp-chk"><input id="wpStars" type="checkbox" checked>Fundo estrelado e halo suave</label>
+        </div>
+        <div class="wp-meta" id="wpMeta">O enquadramento se ajusta automaticamente à proporção da tela (deixando espaço para o relógio na tela de bloqueio no celular).</div>
+        <div class="wp-actions">
+          <button id="wpDl" class="wp-pri" type="button">Baixar PNG</button>
+          <button id="wpSh" class="wp-sec" type="button" hidden>Compartilhar</button>
+          <button id="wpRe" class="wp-sec" type="button">Atualizar</button>
+        </div>
+        <div class="wp-note" id="wpNote" role="status"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 (()=>{
 const TAU=Math.PI*2,cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
@@ -43,19 +195,24 @@ const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slic
 const mx=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const rp=(t,s)=>{for(let i=1;i<s.length;i++)if(t<=s[i][0]||i==s.length-1)return mx(s[i-1][1],s[i][1],cl((t-s[i-1][0])/(s[i][0]-s[i-1][0]),0,1))};
 let sd=20261217;const rnd=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const mkRng=seed=>{let s=seed|0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+
 // ---- linha do tempo
-const H0=1.7,R0=10,L0=12.4;
+const H0=1.7,R0=10,L0=12.4,GROUND_Y=-1.95;
 const SP=(y,d,j)=>Math.max(H0+(y+1.55)/3.5*(R0-H0)+.55+d+j*rnd(),H0+.35);
-// ---- paleta
+
+// ---- paleta do buquê
 const PD=hx('#6e4e55'),PM=hx('#9e737c'),PB=hx('#b88f98'),PL=hx('#d4aeb6'),PR=hx('#f8e8ed');
 const RD=hx('#b88a96'),RB=hx('#e6c3cc'),RL=hx('#f6e6ea');
 const GD=hx('#1c3a24'),GM=hx('#2f5d3a'),GL=hx('#4f8a5b'),IS=hx('#40292f');
 const LE=hx('#fff2f6'),LP=hx('#f7d6df'),LS=hx('#ec86ab'),LK=hx('#d95b88'),LD=hx('#bf3a69'),LT=hx('#6e0c30'),TG=hx('#c4da84');
-// ---- nuvem de pontos
+
+// ---- nuvem de pontos do buquê
 const D=[];
 const add=(x,y,z,nx,ny,nz,c,sz,sp)=>{const l=Math.hypot(nx,ny,nz)||1;D.push(x,y,z,nx/l,ny/l,nz/l,c[0],c[1],c[2],sz,sp)};
 const pr=s=>s<.22?lerp(.4,.23,sm(0,1,s/.22)):.23+1.23*Math.pow(cl((s-.22)/.78,0,1),.85);
-// papel de embrulho (dobras, trama, amostragem por baixa discrepância)
+
+// papel de embrulho
 for(let i=0;i<84;i++){const s=i/83;for(let j=0;j<300;j++){
  const a=j/300*TAU,ca=Math.cos(a),sa=Math.sin(a),fold=Math.sin(a*8+s*2.1)*.055+Math.cos(a*4-s*1.6)*.038,rad=pr(s)+fold*(.35+.65*s),
  y=-1.45+1.83*s+sm(.7,1,s)*Math.sin(a*5+.4)*.14+sm(.62,1,s)*Math.max(0,-sa)*.24;
@@ -93,6 +250,9 @@ for(let k=0;k<380;k++){const th=rnd()*TAU,ph=rnd()*Math.PI*.44,r=.86+rnd()*.55,x
  add(x,y,z,x,y,z,w?LE:mx(LK,LP,rnd()),w?.024:.03,SP(y,.45,.8))}
 // lírios Stargazer
 const LS_=.8;
+const LILIES=[[-.68,.68,.68,-.45,-.34,1.04,0],[.06,.44,.82,.06,-.24,1.12,.05],[.74,.64,.6,.5,-.34,1.04,.1],[-.22,.96,.54,-.18,-.58,1.04,.25],[.44,.98,.46,.26,-.62,1.05,.3],
+ [-.98,.88,.14,-.94,-.42,.96,.2],[.98,.88,.14,.94,-.42,.96,.22],[.04,1.25,.2,.02,-.88,1.04,.35],[-.56,1.22,-.05,-.52,-.9,.95,.35],[.58,1.2,-.08,.52,-.9,.95,.38],
+ [-.64,.72,-.58,-2.35,-.45,.96,.15],[.04,.66,-.74,3.1,-.38,1.02,.1],[.66,.7,-.56,2.32,-.45,.96,.15]];
 function lily(cx,cy,cz,yaw,pit,sc,dl){sc*=LS_;const cp=Math.cos(pit),sp=Math.sin(pit),cy_=Math.cos(yaw),sy=Math.sin(yaw),s0=SP(cy,dl,0);
  const T=(x,y,z)=>{const y1=y*cp-z*sp,z1=y*sp+z*cp;return[cx+sc*(x*cy_+z1*sy),cy+sc*y1,cz+sc*(-x*sy+z1*cy_)]};
  const Nn=(x,y,z)=>{const y1=y*cp-z*sp,z1=y*sp+z*cp;return[x*cy_+z1*sy,y1,-x*sy+z1*cy_]};
@@ -109,10 +269,17 @@ function lily(cx,cy,cz,yaw,pit,sc,dl){sc*=LS_;const cp=Math.cos(pit),sp=Math.sin
  for(let k=0;k<6;k++){const a=k/6*TAU+.26;for(let i=1;i<=9;i++){const f=i/9,r=.07*f+.07*f*f,q=T(Math.cos(a)*r,Math.sin(a)*r,.05+f*.3),n=Nn(0,.3,1);
   add(q[0],q[1],q[2],n[0],n[1],n[2],i>=8?mx(hx('#e69500'),hx('#ffd166'),rnd()):hx('#f8f2e8'),i>=8?.03*sc:.02*sc,s0+.7+f*.1)}}
  for(let i=1;i<=12;i++){const f=i/12,q=T(.02*f*f,-.02*f*f,.04+f*.4);add(q[0],q[1],q[2],0,.3,1,mx(hx('#dfe8b8'),hx('#e87da3'),sm(.7,1,f)),.026*sc,s0+.7)}}
-[[-.68,.68,.68,-.45,-.34,1.04,0],[.06,.44,.82,.06,-.24,1.12,.05],[.74,.64,.6,.5,-.34,1.04,.1],[-.22,.96,.54,-.18,-.58,1.04,.25],[.44,.98,.46,.26,-.62,1.05,.3],
- [-.98,.88,.14,-.94,-.42,.96,.2],[.98,.88,.14,.94,-.42,.96,.22],[.04,1.25,.2,.02,-.88,1.04,.35],[-.56,1.22,-.05,-.52,-.9,.95,.35],[.58,1.2,-.08,.52,-.9,.95,.38],
- [-.64,.72,-.58,-2.35,-.45,.96,.15],[.04,.66,-.74,3.1,-.38,1.02,.1],[.66,.7,-.56,2.32,-.45,.96,.15]].forEach(a=>lily(...a));
+LILIES.forEach(a=>lily(...a));
 const N=D.length/11,F=new Float32Array(D),B=(i,o)=>F[i*11+o];
+
+// ---- chão sutil em micro-pixels
+const FLR=[];
+for(let k=0;k<520;k++){
+ const r=Math.pow(rnd(),.6)*4.4,a=rnd()*TAU,fade=1-sm(1.6,4.4,r);
+ FLR.push(Math.cos(a)*r,GROUND_Y,Math.sin(a)*r,Math.round(42*fade+10),Math.round(32*fade+8),Math.round(48*fade+12));
+}
+const NF=FLR.length/6;
+
 // ---- borboleta (asas simétricas articuladas)
 const BW=[],BC=[],BS=[];
 {const BR=hx('#1a6eff'),BE=hx('#009dff'),BY=hx('#4cc9ff'),BO=hx('#0a1426'),SK=hx('#ebf8ff'),R=46,Cn=38;
@@ -137,16 +304,142 @@ function pose(t){let pos,yaw,pit,sc=1;
   pos=[0,1,2].map(i=>lerp(e[i],REST[i],k));pos[1]+=Math.sin(k*Math.PI)*.22;yaw=al(ye,.18,k);pit=lerp(-.95,-1.38,k);sc=lerp(1,1.15,k);
   if(t>L0){pos=[REST[0]+Math.sin(t*1.1)*.01,REST[1]+Math.sin(t*1.6)*.014,REST[2]];yaw=.18+Math.sin(t*.7)*.03}}
  return{pos,yaw,pit,sc}}
-// ---- brilho
+
+// ---- boneco 3D articulado em micro-pixels (~2.04 unid. de altura em escala 1.0)
+function addPt(arr,x,y,z,nx,ny,nz,c,sz){
+ const l=Math.hypot(nx,ny,nz)||1;
+ arr.push(x,y,z,nx/l,ny/l,nz/l,c[0],c[1],c[2],sz);
+}
+function boxShell(arr,x0,x1,y0,y1,z0,z1,step,colFn,sz,round){
+ const nx=Math.max(1,Math.round((x1-x0)/step)),ny=Math.max(1,Math.round((y1-y0)/step)),nz=Math.max(1,Math.round((z1-z0)/step));
+ const cx=(x0+x1)/2,cy=(y0+y1)/2,cz=(z0+z1)/2,rx=(x1-x0)/2||1,ry=(y1-y0)/2||1,rz=(z1-z0)/2||1;
+ for(let ix=0;ix<=nx;ix++)for(let iy=0;iy<=ny;iy++)for(let iz=0;iz<=nz;iz++){
+  if(ix>0&&ix<nx&&iy>0&&iy<ny&&iz>0&&iz<nz)continue;
+  const x=lerp(x0,x1,ix/nx),y=lerp(y0,y1,iy/ny),z=lerp(z0,z1,iz/nz);
+  const dx=(x-cx)/rx,dy=(y-cy)/ry,dz=(z-cz)/rz;
+  if(round&&Math.hypot(Math.max(0,Math.abs(dx)-.58),Math.max(0,Math.abs(dy)-.58),Math.max(0,Math.abs(dz)-.58))>.56)continue;
+  const c=colFn(x,y,z,ix,iy,iz);
+  if(!c)continue;
+  const j=.95+.1*rnd();
+  addPt(arr,x,y,z,dx,dy,dz,[c[0]*j,c[1]*j,c[2]*j],sz);
+ }
+}
+const SKIN=hx('#f6d5c0'),SKIND=hx('#e8baa0'),HAIR=hx('#2d202b'),HAIRL=hx('#543b4e'),BLUSH=hx('#f497b6');
+const EYE=hx('#161b2e'),IRIS=hx('#4cc9ff'),WHT=hx('#ffffff'),MOUTH=hx('#b86878');
+const SWTR=hx('#f4edf2'),SWTRD=hx('#d6cad4'),SCARF=hx('#38bdf8'),SCARFP=hx('#f2b6cb'),TRIM=hx('#2e405e');
+const PANT=hx('#28334a'),PANTL=hx('#3c4d6e'),BOOT=hx('#eff6ff'),SOLE=hx('#38bdf8');
+const WBD=hx('#0f2a52'),WBM=hx('#009dff'),WBL=hx('#9be7ff');
+
+const P_TORSO=[],P_HEAD=[],P_ARML=[],P_ARMR=[],P_LEGL=[],P_LEGR=[],P_WINGL=[],P_WINGR=[];
+boxShell(P_TORSO,-.22,.22,.70,1.30,-.14,.14,.044,(x,y,z)=>{
+ if(y<.77)return TRIM;
+ if(y>1.21)return SCARF;
+ if(z>.11&&Math.abs(x)<.08&&y>.94&&y<1.08){
+  const h=Math.abs(x)+Math.abs(y-1.01);
+  if(h<.068)return mx(SCARF,WBL,.3);
+ }
+ return y<.88||Math.abs(x)>.17?mx(SWTRD,SWTR,.45):SWTR;
+},.054,true);
+boxShell(P_TORSO,-.23,.23,1.22,1.33,-.16,.16,.040,(x,y,z)=>((Math.round((x+.5)*12)+Math.round((z+.5)*12))%3===0)?SCARFP:SCARF,.050,true);
+boxShell(P_TORSO,.03,.12,.90,1.24,.15,.19,.036,(x,y,z)=>y<.98?SCARFP:SCARF,.046,false);
+boxShell(P_TORSO,-.12,.12,.86,1.18,-.21,-.14,.042,(x,y,z)=>y>1.1||y<.92?TRIM:WBD,.050,true);
+
+boxShell(P_HEAD,-.24,.24,.00,.45,-.22,.22,.038,(x,y,z)=>{
+ if(y>.34||(z<-.04&&y>.07)||(Math.abs(x)>.20&&y>.15))return (y>.4&&Math.sin(x*18+z*12)>0)?HAIRL:HAIR;
+ return y<.08?SKIND:SKIN;
+},.048,true);
+boxShell(P_HEAD,-.265,.265,.27,.51,-.245,.245,.040,(x,y,z)=>{
+ if(z>.12&&y<.37-Math.cos(x*12)*.04)return null;
+ if(z>.02&&y<.30)return null;
+ if(y>.45&&(Math.abs(x)>.14||Math.abs(z)>.14))return null;
+ return ((Math.round(x*15)+Math.round(y*15))&1)?HAIR:HAIRL;
+},.048,false);
+boxShell(P_HEAD,-.07,.09,.49,.62,-.07,.09,.036,(x,y,z)=>y>.56?HAIRL:HAIR,.044,true);
+boxShell(P_HEAD,.235,.275,.15,.26,-.06,.06,.032,()=>IRIS,.040,true);
+boxShell(P_HEAD,-.275,-.235,.15,.26,-.06,.06,.032,()=>IRIS,.040,true);
+for(const s of[-1,1]){
+ for(let dy=0;dy<3;dy++)for(let dx=-1;dx<=1;dx++){
+  const ex=s*.098+dx*.022,ey=.20+dy*.024;
+  let c=EYE;if(dy===0)c=IRIS;if(dy===2&&dx===s*-1)c=WHT;
+  addPt(P_HEAD,ex,ey,.238,0,0,1,c,.032);
+ }
+ for(let dx=0;dx<2;dx++)addPt(P_HEAD,s*(.145+dx*.022),.135,.236,0,0,1,BLUSH,.034);
+}
+for(let dx=-2;dx<=2;dx++)addPt(P_HEAD,dx*.019,.092+(Math.abs(dx)==2?.014:0),.236,0,0,1,MOUTH,.028);
+
+function makeArm(arr,side){
+ boxShell(arr,-.072,.072,-.38,.05,-.072,.072,.038,(x,y,z)=>{
+  if(y<-.30)return SKIN;if(y<-.25)return side<0?SCARF:SCARFP;return y>.0?SWTRD:SWTR;
+ },.046,true);
+}
+makeArm(P_ARML,-1);makeArm(P_ARMR,1);
+
+function makeLeg(arr){
+ boxShell(arr,-.078,.078,-.56,.03,-.08,.08,.040,(x,y,z)=>{
+  if(y<-.48)return BOOT;if(y<-.43)return SOLE;return z>.04?PANTL:PANT;
+ },.049,true);
+ boxShell(arr,-.082,.082,-.70,-.54,-.09,.15,.038,(x,y,z)=>y<-.64?SOLE:(z>.08?mx(BOOT,IRIS,.25):BOOT),.046,true);
+}
+makeLeg(P_LEGL);makeLeg(P_LEGR);
+
+function makeWing(arr,side){
+ for(let r=0;r<16;r++){const v=r/15,sf=Math.pow(Math.sin(Math.PI*Math.pow(cl(v/.62,0,1),.75)),.7),sh=.65*Math.pow(Math.sin(Math.PI*cl((v-.48)/.52,0,1)),.9),span=Math.max(sf,sh);
+  for(let c=0;c<12;c++){const xf=c/11*span,g=xf/Math.max(span,.001),lx=side*(.02+.38*xf),ly=(.52-v)*.44+.1*xf;
+   let col=rp(g,[[0,WBD],[.45,WBM],[1,WBL]]);if(g>.85||v<.08||v>.92)col=WBL;
+   addPt(arr,lx,ly,0,0,0,-1,col,.034);
+  }
+ }
+}
+makeWing(P_WINGL,-1);makeWing(P_WINGR,1);
+
+const CHAR_PARTS=[
+ {d:new Float32Array(P_TORSO),ox:0,oy:0,oz:0,kind:'torso'},
+ {d:new Float32Array(P_HEAD),ox:0,oy:1.34,oz:0,kind:'head'},
+ {d:new Float32Array(P_ARML),ox:-.28,oy:1.22,oz:0,kind:'armL'},
+ {d:new Float32Array(P_ARMR),ox:.28,oy:1.22,oz:0,kind:'armR'},
+ {d:new Float32Array(P_LEGL),ox:-.125,oy:.70,oz:0,kind:'legL'},
+ {d:new Float32Array(P_LEGR),ox:.125,oy:.70,oz:0,kind:'legR'},
+ {d:new Float32Array(P_WINGL),ox:-.06,oy:1.10,oz:-.21,kind:'wingL'},
+ {d:new Float32Array(P_WINGR),ox:.06,oy:1.10,oz:-.21,kind:'wingR'}
+];
+
+const ch={
+ x:1.28,y:GROUND_Y,z:.95,vx:0,vy:0,vz:0,
+ yaw:-.55,scale:1.0,flying:false,onGround:true,
+ walkPh:0,moveAmt:0,tilt:0,wingPh:0,camAutoDone:false,
+ sparkAcc:0
+};
+
+// ---- brilho (borboleta + asas do boneco)
 const PAL=[[255,255,255],[125,211,252],[186,230,253],[251,207,232],[254,240,138]];
 let spk=[];
-function emit(t,dt){const r=t<.3?0:t<H0?70:t<R0?260:t<L0?lerp(160,40,(t-R0)/(L0-R0)):14,n=r*dt+Math.random()|0;if(!n)return;const o=pose(t).pos;
- for(let i=0;i<n;i++)spk.push({p:[o[0]+(Math.random()-.5)*.35,o[1]+(Math.random()-.5)*.35,o[2]+(Math.random()-.5)*.35],v:[(Math.random()-.5)*.2,-(.25+Math.random()*.5),(Math.random()-.5)*.2],l:1,d:.32+Math.random()*.35,c:PAL[Math.random()*5|0]})}
-// ---- estado da renderização
+function emit(t,dt){
+ const r=t<.3?0:t<H0?70:t<R0?260:t<L0?lerp(160,40,(t-R0)/(L0-R0)):14,n=r*dt+Math.random()|0;
+ if(n){const o=pose(t).pos;
+  for(let i=0;i<n;i++)spk.push({p:[o[0]+(Math.random()-.5)*.35,o[1]+(Math.random()-.5)*.35,o[2]+(Math.random()-.5)*.35],v:[(Math.random()-.5)*.2,-(.25+Math.random()*.5),(Math.random()-.5)*.2],l:1,d:.32+Math.random()*.35,c:PAL[Math.random()*5|0]})}
+ if(ch.flying){
+  ch.sparkAcc+=(ch.moveAmt>.1?45:16)*dt;
+  while(ch.sparkAcc>=1){ch.sparkAcc-=1;const s=ch.scale;
+   spk.push({p:[ch.x+(Math.random()-.5)*.38*s,ch.y+(1.05+(Math.random()-.5)*.25)*s,ch.z+(Math.random()-.5)*.25*s],
+    v:[(Math.random()-.5)*.12*s,-.25*s-.05,(Math.random()-.5)*.12*s],l:.85,d:.8+Math.random()*.5,c:PAL[Math.random()*3|0]});
+  }
+ }
+ if(spk.length>1500)spk.splice(0,spk.length-1500);
+}
+
+// ---- elementos da interface e estado da renderização
 const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d');
+const fmBtn=$('fm'),cmBtn=$('cm'),szIn=$('sz'),szV=$('szv'),szM=$('szm'),szP=$('szp');
 let W,Hh,img,u32,zb,T=0,paused=false,ph=0,azU=0,elU=0,zU=1,last=performance.now();
+let camFollow=false,camTx=0,camTy=-.05,camTz=0,camDist=6.9,userDragged=false,everMoved=false;
+let wpOpen=false;
+
 // ---- áudio automático (musica.mp3 ou melodia ambiente fallback)
-const bgm=$('bgm'),hintEl=$('hint'),BASE_HINT='Arraste para girar · role ou pince para dar zoom';
+const bgm=$('bgm'),hintEl=$('hint');
+const isCoarse=matchMedia('(pointer: coarse)').matches;
+const BASE_HINT=isCoarse
+ ?'Joystick mover · F voar · −/+ tamanho · Wallpaper p/ baixar'
+ :'WASD/Setas andar · F voar · Espaço/Shift subir/descer · Q/E tamanho · V câmera · P wallpaper';
 const AUDIO_VOL=.65;
 let activeMode='file',fileMissing=false,needsGesture=false;
 let ac=null,synthGain=null,synthBus=null,delayIn=null;
@@ -157,27 +450,17 @@ const CHORDS=[
  {pad:[196.00,246.94,293.66,369.99],arp:[293.66,369.99,493.88,587.33,659.25,739.99]},
  {pad:[164.81,220.00,293.66,329.63],arp:[220.00,329.63,440.00,554.37,587.33,659.25]}
 ];
-function updateHint(){
- hintEl.textContent=needsGesture&&!paused?BASE_HINT+' · toque na tela para liberar o som':BASE_HINT;
-}
+function updateHint(){hintEl.textContent=needsGesture&&!paused?BASE_HINT+' · toque p/ liberar o som':BASE_HINT}
 function initSynth(){
- if(ac)return;
- const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC)return;
- ac=new AC();
- synthGain=ac.createGain();synthGain.gain.value=0;synthGain.connect(ac.destination);
+ if(ac)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ ac=new AC();synthGain=ac.createGain();synthGain.gain.value=0;synthGain.connect(ac.destination);
  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.connect(synthGain);
  synthBus=ac.createGain();synthBus.gain.value=1;synthBus.connect(lp);
  delayIn=ac.createGain();delayIn.gain.value=.34;
  const dl=ac.createDelay(1),fb=ac.createGain(),dlp=ac.createBiquadFilter();
  dl.delayTime.value=.34;fb.gain.value=.28;dlp.type='lowpass';dlp.frequency.value=1800;
  delayIn.connect(dl);dl.connect(dlp);dlp.connect(fb);fb.connect(dl);dlp.connect(synthBus);
- ac.onstatechange=()=>{
-  if(activeMode==='synth'){
-   needsGesture=ac.state!=='running';
-   setSynthGain();updateHint();
-  }
- };
+ ac.onstatechange=()=>{if(activeMode==='synth'){needsGesture=ac.state!=='running';setSynthGain();updateHint()}};
 }
 function setSynthGain(){
  if(!synthGain||!ac)return;
@@ -188,24 +471,20 @@ function playTone(freq,dur,gainPeak,type,useDelay){
  if(!ac||!synthBus)return;
  const now=ac.currentTime,osc=ac.createOscillator(),g=ac.createGain();
  osc.type=type;osc.frequency.setValueAtTime(freq,now);
- g.gain.setValueAtTime(.0001,now);
- g.gain.linearRampToValueAtTime(gainPeak,now+.028);
+ g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(gainPeak,now+.028);
  g.gain.exponentialRampToValueAtTime(.0001,now+dur);
  osc.connect(g);g.connect(synthBus);if(useDelay&&delayIn)g.connect(delayIn);
  osc.start(now);osc.stop(now+dur+.08);
 }
 function playPadChord(freqs,dur,gainPeak){
- if(!ac||!synthBus)return;
- const now=ac.currentTime;
+ if(!ac||!synthBus)return;const now=ac.currentTime;
  for(const f of freqs){
   const osc=ac.createOscillator(),g=ac.createGain();
   osc.type='sine';osc.frequency.setValueAtTime(f,now);
-  g.gain.setValueAtTime(.0001,now);
-  g.gain.linearRampToValueAtTime(gainPeak,now+1.1);
+  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(gainPeak,now+1.1);
   g.gain.setValueAtTime(gainPeak*.9,now+Math.max(1.2,dur-1.4));
   g.gain.exponentialRampToValueAtTime(.0001,now+dur);
-  osc.connect(g);g.connect(synthBus);
-  osc.start(now);osc.stop(now+dur+.1);
+  osc.connect(g);g.connect(synthBus);osc.start(now);osc.stop(now+dur+.1);
  }
 }
 function tickSynth(dt){
@@ -215,122 +494,708 @@ function tickSynth(dt){
  else if(T<R0){chordDur=3.2;noteDur=.26;noteGain=.068;padGain=.042;oct=1}
  else if(T<L0){chordDur=3.6;noteDur=.38;noteGain=.052;padGain=.038;oct=1}
  chordTimer+=dt;
- if(lastChord===-1||chordTimer>=chordDur){
-  chordTimer=0;lastChord=(lastChord+1)%CHORDS.length;
-  playPadChord(CHORDS[lastChord].pad,chordDur+1.1,padGain);
- }
+ if(lastChord===-1||chordTimer>=chordDur){chordTimer=0;lastChord=(lastChord+1)%CHORDS.length;playPadChord(CHORDS[lastChord].pad,chordDur+1.1,padGain)}
  noteAcc+=dt;
  if(noteAcc>=noteDur){
-  noteAcc=0;
-  const arp=CHORDS[lastChord].arp,p=T<R0?cl((T-H0)/(R0-H0),0,1):.5;
+  noteAcc=0;const arp=CHORDS[lastChord].arp,p=T<R0?cl((T-H0)/(R0-H0),0,1):.5;
   const idx=T>=H0&&T<R0?(arpIdx++)%arp.length:(Math.random()*arp.length|0);
   const mul=(oct===2||(T>=L0&&Math.random()<.35))?2:(p>.72&&idx>=4?2:1);
   playTone(arp[idx]*mul,1.5+Math.random()*.7,noteGain*(.8+.35*Math.random()),'triangle',true);
  }
 }
 function startSynth(){
- initSynth();if(!ac)return;
- activeMode='synth';
- try{bgm.pause()}catch{}
+ initSynth();if(!ac)return;activeMode='synth';try{bgm.pause()}catch{}
  if(ac.state==='running'){needsGesture=false;setSynthGain();updateHint();return}
  needsGesture=true;updateHint();
- ac.resume().then(()=>{
-  needsGesture=ac.state!=='running';
-  setSynthGain();updateHint();
- }).catch(()=>{needsGesture=true;updateHint()});
+ ac.resume().then(()=>{needsGesture=ac.state!=='running';setSynthGain();updateHint()}).catch(()=>{needsGesture=true;updateHint()});
 }
-function stopSynth(){
- if(synthGain&&ac)synthGain.gain.setTargetAtTime(0,ac.currentTime,.06);
-}
+function stopSynth(){if(synthGain&&ac)synthGain.gain.setTargetAtTime(0,ac.currentTime,.06)}
 function playActive(){
- if(paused){
-  try{bgm.pause()}catch{}
-  setSynthGain();updateHint();return;
- }
+ if(paused){try{bgm.pause()}catch{}setSynthGain();updateHint();return}
  if(bgm.error)fileMissing=true;
  if(!fileMissing){
   activeMode='file';stopSynth();bgm.volume=AUDIO_VOL;bgm.muted=false;
   const p=bgm.play();
-  if(p&&p.then){
-   p.then(()=>{needsGesture=false;updateHint()}).catch(err=>{
-    if(err&&err.name==='AbortError')return;
-    if(err&&err.name==='NotAllowedError'){needsGesture=true;updateHint();return}
-    fileMissing=true;startSynth();
-   });
-  }else{needsGesture=false;updateHint()}
- }else{
-  startSynth();
+  if(p&&p.then){p.then(()=>{needsGesture=false;updateHint()}).catch(err=>{
+   if(err&&err.name==='AbortError')return;
+   if(err&&err.name==='NotAllowedError'){needsGesture=true;updateHint();return}
+   fileMissing=true;startSynth();
+  })}else{needsGesture=false;updateHint()}
+ }else startSynth();
+}
+function resetAudioTimeline(){chordTimer=0;lastChord=-1;noteAcc=0;arpIdx=0;if(activeMode==='file'){try{bgm.currentTime=0}catch{}}}
+function unlockAudio(e){if(paused||!needsGesture)return;if(e&&e.target&&e.target.id==='pz')return;playActive()}
+bgm.addEventListener('canplay',()=>{if(bgm.error)return;fileMissing=false;if(!paused&&activeMode==='synth')playActive()});
+bgm.addEventListener('error',()=>{fileMissing=true;if(!paused)startSynth()});
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{passive:true}));
+
+// ---- controles de movimento, voo, tamanho e câmera
+const keys=new Set();
+let joyX=0,joyY=0,touchUp=false,touchDn=false;
+function setScale(v,fromUser){
+ ch.scale=cl(v,.06,1.15);
+ szIn.value=ch.scale.toFixed(2);
+ szV.textContent=Math.round(ch.scale*100)+'%';
+ if(fromUser&&ch.scale<=.38&&!camFollow&&!ch.camAutoDone){
+  camFollow=true;ch.camAutoDone=true;syncModeUI();
  }
 }
-function resetAudioTimeline(){
- chordTimer=0;lastChord=-1;noteAcc=0;arpIdx=0;
- if(activeMode==='file'){try{bgm.currentTime=0}catch{}}
+function syncModeUI(){
+ fmBtn.textContent=ch.flying?'Voando':'Andar';
+ fmBtn.classList.toggle('act',ch.flying);
+ cmBtn.textContent=camFollow?'Câm: Seguir':'Câm: Livre';
+ cmBtn.classList.toggle('actp',camFollow);
 }
-function unlockAudio(e){
- if(paused||!needsGesture)return;
- if(e&&e.target&&e.target.id==='pz')return;
- playActive();
+function toggleFly(){
+ ch.flying=!ch.flying;
+ if(ch.flying){ch.onGround=false;ch.vy=0;if(ch.y<=GROUND_Y+.02)ch.y=GROUND_Y+.08}
+ syncModeUI();
 }
-bgm.addEventListener('canplay',()=>{
- if(bgm.error)return;
- fileMissing=false;
- if(!paused&&activeMode==='synth')playActive();
+function toggleCam(){
+ camFollow=!camFollow;zU=1;
+ if(camFollow)ch.camAutoDone=true;
+ syncModeUI();
+}
+fmBtn.onclick=toggleFly;
+cmBtn.onclick=toggleCam;
+szIn.oninput=e=>setScale(parseFloat(e.target.value),true);
+szM.onclick=()=>setScale(ch.scale*.72,true);
+szP.onclick=()=>setScale(ch.scale*1.38,true);
+
+addEventListener('keydown',e=>{
+ const c=e.code;
+ if(c==='Escape'&&wpOpen){closeWallpaper();return}
+ if(c==='KeyP'&&!e.repeat){
+  const tag=document.activeElement?document.activeElement.tagName:'';
+  if(tag!=='INPUT'&&tag!=='SELECT'&&tag!=='TEXTAREA'){
+   e.preventDefault();
+   if(wpOpen)closeWallpaper();else openWallpaper();
+   return;
+  }
+ }
+ if(wpOpen)return;
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(c))e.preventDefault();
+ if(e.repeat&&['KeyF','KeyV'].includes(c))return;
+ if(c==='KeyF')toggleFly();
+ else if(c==='KeyV')toggleCam();
+ keys.add(c);
 });
-bgm.addEventListener('error',()=>{
- fileMissing=true;
- if(!paused)startSynth();
-});
-['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{passive:true}));
-// ---- render
-function size(){const iw=innerWidth,ih=innerHeight,k=Math.sqrt(400000/(iw*ih));W=Math.round(iw*k);Hh=Math.round(ih*k);cv.width=W;cv.height=Hh;
- img=cx.createImageData(W,Hh);u32=new Uint32Array(img.data.buffer);zb=new Float32Array(W*Hh)}
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',()=>keys.clear());
+
+// joystick e botões verticais (mobile)
+const joy=$('joy'),jk=$('jk'),jup=$('jup'),jdn=$('jdn');
+let joyId=null,jcx=0,jcy=0;
+joy.addEventListener('pointerdown',e=>{e.stopPropagation();joy.setPointerCapture(e.pointerId);joyId=e.pointerId;const r=joy.getBoundingClientRect();jcx=r.left+r.width/2;jcy=r.top+r.height/2;updateJoy(e.clientX,e.clientY)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId!==joyId)return;e.stopPropagation();updateJoy(e.clientX,e.clientY)});
+const endJoy=e=>{if(e.pointerId!==joyId)return;joyId=null;joyX=0;joyY=0;jk.style.transform='translate(-50%,-50%)'};
+joy.addEventListener('pointerup',endJoy);joy.addEventListener('pointercancel',endJoy);
+function updateJoy(px,py){
+ const maxR=34;let dx=px-jcx,dy=py-jcy,d=Math.hypot(dx,dy);
+ if(d>maxR){dx=dx/d*maxR;dy=dy/d*maxR}
+ joyX=dx/maxR;joyY=dy/maxR;jk.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+}
+const bindHold=(el,fn)=>{
+ el.addEventListener('pointerdown',e=>{e.stopPropagation();el.setPointerCapture(e.pointerId);el.classList.add('on');fn(true)});
+ const off=()=>{el.classList.remove('on');fn(false)};
+ el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);
+};
+bindHold(jup,v=>touchUp=v);bindHold(jdn,v=>touchDn=v);
+
+function floorAt(x,z,curY,tNow,sc){
+ let best=GROUND_Y;
+ if(sc<=.45){
+  for(let i=0;i<LILIES.length;i++){
+   const L=LILIES[i],sp=SP(L[1],L[6],0)+.35;
+   if(tNow<sp)continue;
+   const r=.44*L[5]*LS_;
+   if(Math.hypot(x-L[0],z-L[2])<r&&curY>=L[1]-.14){
+    if(L[1]+.02>best)best=L[1]+.02;
+   }
+  }
+ }
+ return best;
+}
+
+function updateChar(dt,az){
+ if(keys.has('KeyQ')||keys.has('Minus')||keys.has('NumpadSubtract'))setScale(ch.scale*Math.exp(-1.1*dt),true);
+ if(keys.has('KeyE')||keys.has('Equal')||keys.has('NumpadAdd'))setScale(ch.scale*Math.exp(1.1*dt),true);
+ const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-joyY;
+ const rt=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joyX;
+ const ca=Math.cos(az),sa=Math.sin(az);
+ let mxW=fw*sa+rt*ca,mzW=-fw*ca+rt*sa;
+ const ml=Math.hypot(mxW,mzW);
+ if(ml>1){mxW/=ml;mzW/=ml}
+ if(ml>.05)everMoved=true;
+
+ const spd=lerp(.32,2.25,cl(ch.scale,0,1));
+ const vspd=lerp(.30,1.95,cl(ch.scale,0,1));
+ const accel=1-Math.exp(-10*dt);
+ ch.vx=lerp(ch.vx,mxW*spd,accel);
+ ch.vz=lerp(ch.vz,mzW*spd,accel);
+
+ const upPressed=keys.has('Space')||touchUp;
+ const dnPressed=keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('KeyC')||keys.has('ControlLeft')||touchDn;
+
+ if(ch.flying){
+  const vyT=(upPressed?1:0)-(dnPressed?1:0);
+  if(vyT!==0)everMoved=true;
+  ch.vy=lerp(ch.vy,vyT*vspd,accel);
+  ch.y+=ch.vy*dt;
+  ch.onGround=false;
+ }else{
+  const gY=floorAt(ch.x,ch.z,ch.y,T,ch.scale);
+  if(upPressed&&ch.onGround){
+   ch.vy=lerp(1.45,3.8,cl(Math.sqrt(ch.scale),0,1));
+   ch.onGround=false;everMoved=true;
+  }
+  const grav=lerp(4.2,11.5,cl(ch.scale,0,1));
+  ch.vy-=grav*dt;
+  ch.y+=ch.vy*dt;
+  if(ch.y<=gY){ch.y=gY;ch.vy=0;ch.onGround=true}else{ch.onGround=false}
+ }
+
+ ch.x=cl(ch.x+ch.vx*dt,-4.5,4.5);
+ ch.z=cl(ch.z+ch.vz*dt,-4.5,4.5);
+ ch.y=cl(ch.y,GROUND_Y,3.6);
+
+ const hSpeed=Math.hypot(ch.vx,ch.vz);
+ ch.moveAmt=cl(hSpeed/Math.max(spd,.05),0,1);
+ if(hSpeed>.03){ch.yaw=al(ch.yaw,Math.atan2(ch.vx,ch.vz),1-Math.exp(-11*dt))}
+ ch.walkPh+=dt*(ch.flying?3.2:lerp(2.2,10.5,ch.moveAmt));
+ ch.wingPh+=dt*(ch.flying?(ch.moveAmt>.15?16:10):2.2);
+ ch.tilt=lerp(ch.tilt,ch.flying?.28*ch.moveAmt:.06*ch.moveAmt,1-Math.exp(-8*dt));
+}
+
+// ---- renderizador reutilizável (usado na animação ao vivo e no gerador de wallpaper)
 const pk=(r,g,b)=>(255<<24)|(cl(b,0,255)<<16)|(cl(g,0,255)<<8)|cl(r,0,255);
-function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;
- if(!paused){T+=dt;emit(T,dt);tickSynth(dt);const fr=lerp(2.6,.9,sm(R0,L0,T));ph+=TAU*fr*dt;
-  for(const s of spk){s.p[0]+=s.v[0]*dt;s.p[1]+=s.v[1]*dt;s.p[2]+=s.v[2]*dt;s.v[1]-=.45*dt;s.l-=s.d*dt}spk=spk.filter(s=>s.l>0)}
- const az=.05+azU+.3*Math.sin(TAU*T/16),el=cl(.2+elU,-.6,1),ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el),
-  S0=Math.min(W/4.6,Hh/5),fov=S0*6.5*lerp(1,1.22,sm(R0,L0+2,T))*zU,cX=W/2,cY=Hh*.53,YC=.05;
- zb.fill(1e9);u32.fill(0xff000000);
- const splat=(x,y,z,sz,c,dk)=>{const dz=6.5-z;if(dz<.3)return;const s=fov/dz,b=cl(Math.floor(sz*s+.5),1,8),x0=Math.floor(cX+x*s-b/2+.5),y0=Math.floor(cY-y*s-b/2+.5);
-  for(let dy=0;dy<b;dy++){const yy=y0+dy;if(yy<0||yy>=Hh)continue;for(let dx=0;dx<b;dx++){const xx=x0+dx;if(xx<0||xx>=W)continue;const i=yy*W+xx;
-   if(dz<zb[i]){zb[i]=dz;u32[i]=(b>=3&&(dx==b-1||dy==b-1))?dk:c}}}};
+
+function paintBgAura(u32Buf,rw,rh,cX,cY){
+ const radX=Math.min(rw,rh)*.76,radY=radX*1.08;
+ const invX=1/radX,invY=1/radY;
+ for(let y=0;y<rh;y++){
+  const dy=(y-cY)*invY,dy2=dy*dy;
+  const vy=Math.max(0,1-(y/rh)*1.15);
+  const row=y*rw;
+  for(let x=0;x<rw;x++){
+   const dx=(x-cX)*invX;
+   const d2=dx*dx+dy2;
+   let r=0,g=0,b=0;
+   if(d2<1.8){
+    const core=Math.exp(-d2*2.6);
+    const halo=Math.exp(-d2*1.15);
+    r=core*24+halo*8;
+    g=core*12+halo*7;
+    b=core*28+halo*18;
+   }
+   if(vy>0){
+    b+=vy*vy*12;
+    r+=vy*vy*4;
+   }
+   u32Buf[row+x]=(255<<24)|(cl(b|0,0,255)<<16)|(cl(g|0,0,255)<<8)|cl(r|0,0,255);
+  }
+ }
+}
+
+function paintAmbientStars(u32Buf,rw,rh,seed,count,cX,cY){
+ const rr=mkRng(seed);
+ const minDim=Math.min(rw,rh);
+ const safeR=minDim*.34;
+ const starPal=[[255,255,255],[186,230,253],[125,211,252],[251,207,232],[254,240,138]];
+ for(let i=0;i<count;i++){
+  const x=(rr()*rw)|0,y=(rr()*rh)|0;
+  if(x<2||y<2||x>=rw-2||y>=rh-2)continue;
+  const dist=Math.hypot(x-cX,y-cY);
+  const edgeBoost=sm(safeR*.45,safeR*1.5,dist);
+  const alpha=(.16+rr()*.52)*(.4+.6*edgeBoost);
+  const col=starPal[(rr()*starPal.length)|0];
+  const rad=rr()<.14?(minDim>1200?2:1):(rr()<.03&&minDim>1500?3:0);
+  if(rad===0){
+   const idx=y*rw+x,v=u32Buf[idx];
+   u32Buf[idx]=pk((v&255)+col[0]*alpha,((v>>8)&255)+col[1]*alpha,((v>>16)&255)+col[2]*alpha);
+  }else{
+   for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){
+    const d=Math.abs(dx)+Math.abs(dy);
+    if(d>rad)continue;
+    const w=d===0?1:(rad===1?.45:(d===1?.52:.22));
+    const yy=y+dy,xx=x+dx;
+    if(yy<0||yy>=rh||xx<0||xx>=rw)continue;
+    const idx=yy*rw+xx,v=u32Buf[idx];
+    u32Buf[idx]=pk((v&255)+col[0]*alpha*w,((v>>8)&255)+col[1]*alpha*w,((v>>16)&255)+col[2]*alpha*w);
+   }
+  }
+ }
+}
+
+function renderScene(o){
+ const {W:rw,Hh:rh,u32:buf,zb:zbuf,tNow,phNow,az,el,camTx:tx,camTy:ty,camTz:tz,camDist:cd,fov,cX,cY,maxB,
+  drawChar=true,charState=ch,spkList=spk,bgAura=false,ambientStars=false,starSeed=777,bevelScale=1,haloScale=1,drawFloor=true}=o;
+
+ if(bgAura)paintBgAura(buf,rw,rh,cX,cY);
+ else buf.fill(0xff000000);
+ if(ambientStars){
+  const areaScale=cl(Math.round((rw*rh)/5500),180,680);
+  paintAmbientStars(buf,rw,rh,starSeed,areaScale,cX,cY);
+ }
+ zbuf.fill(1e9);
+
+ const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
  const rot=(x,y,z)=>{const x1=x*ca+z*sa,z1=-x*sa+z*ca;return[x1,y*ce-z1*se,y*se+z1*ce]};
- for(let i=0;i<N;i++){const sp=B(i,10);if(T<sp)continue;const age=T-sp,k=Math.min(1,age/.75),fall=(1-k)**3,
-  q=rot(B(i,0),B(i,1)+fall*.32-YC,B(i,2)),n=rot(B(i,3),B(i,4),B(i,5)),sg=n[2]<0?-1:1,
-  sh=.62+.62*Math.max(0,sg*(n[0]*-.35+n[1]*.75+n[2]*.55)/.98),f=Math.max(0,1-age/.6)**1.6,
-  r=B(i,6)*sh*(1-f)+220*f,g=B(i,7)*sh*(1-f)+240*f,b=B(i,8)*sh*(1-f)+255*f;
-  splat(q[0],q[1],q[2],B(i,9)*(.55+.45*sm(0,.3,age)),pk(r,g,b),pk(r*.58,g*.58,b*.58))}
- // borboleta
- const po=pose(T),amp=lerp(.95,.32,sm(R0,L0,T)),fp=amp*Math.sin(ph),cp=Math.cos(po.pit),sp2=Math.sin(po.pit),cy2=Math.cos(po.yaw),sy2=Math.sin(po.yaw);
- for(let i=0;i<NB;i++){let x=BW[i*2],y=0,z=BW[i*2+1];const s=BS[i];
+ const w2c=(x,y,z)=>rot(x-tx,y-ty,z-tz);
+
+ const splat=(x,y,z,sz,c,dk)=>{
+  const dz=cd-z;if(dz<.16)return;
+  const s=fov/dz,b=cl(Math.floor(sz*s+.5),1,maxB),
+   x0=Math.floor(cX+x*s-b*.5+.5),y0=Math.floor(cY-y*s-b*.5+.5);
+  if(x0+b<=0||x0>=rw||y0+b<=0||y0>=rh)return;
+  const xs=x0<0?0:x0,xe=x0+b>rw?rw:x0+b,ys=y0<0?0:y0,ye=y0+b>rh?rh:y0+b;
+  const edge=b>=3,eb=bevelScale>1&&b>=14?2:1,bx=x0+b-eb,by=y0+b-eb;
+  for(let yy=ys;yy<ye;yy++){
+   const row=yy*rw,ey=edge&&yy>=by;
+   for(let xx=xs;xx<xe;xx++){
+    const i=row+xx;
+    if(dz<zbuf[i]){zbuf[i]=dz;buf[i]=(ey||(edge&&xx>=bx))?dk:c}
+   }
+  }
+ };
+
+ // 1. chão sutil em micro-pixels
+ if(drawFloor){
+  for(let i=0;i<NF;i++){
+   const f=i*6,q=w2c(FLR[f],FLR[f+1],FLR[f+2]);
+   splat(q[0],q[1],q[2],.028,pk(FLR[f+3],FLR[f+4],FLR[f+5]),pk(FLR[f+3]*.6,FLR[f+4]*.6,FLR[f+5]*.6));
+  }
+ }
+ if(drawChar&&drawFloor){
+  const gY=floorAt(charState.x,charState.z,charState.y,tNow,charState.scale),alt=Math.max(0,charState.y-gY),
+   ringR=charState.scale*(.32+.12*sm(0,1,alt/(charState.scale+1))),ringA=cl(1-alt/3.2,.18,1);
+  for(let i=0;i<22;i++){
+   const a=i/22*TAU+tNow*.5,q=w2c(charState.x+Math.cos(a)*ringR,gY+.005,charState.z+Math.sin(a)*ringR);
+   splat(q[0],q[1],q[2],charState.scale*.032,pk(76*ringA,201*ringA,255*ringA),pk(30*ringA,90*ringA,140*ringA));
+  }
+ }
+
+ // 2. buquê de lírios em micro-pixels
+ for(let i=0;i<N;i++){
+  const sp=B(i,10);if(tNow<sp)continue;
+  const age=tNow-sp,k=Math.min(1,age/.75),fall=(1-k)**3,
+   q=w2c(B(i,0),B(i,1)+fall*.32,B(i,2)),
+   n=rot(B(i,3),B(i,4),B(i,5)),sg=n[2]<0?-1:1,
+   sh=.62+.62*Math.max(0,sg*(n[0]*-.35+n[1]*.75+n[2]*.55)/.98),
+   f=Math.max(0,1-age/.6)**1.6,
+   r=B(i,6)*sh*(1-f)+220*f,g=B(i,7)*sh*(1-f)+240*f,b=B(i,8)*sh*(1-f)+255*f;
+  splat(q[0],q[1],q[2],B(i,9)*(.55+.45*sm(0,.3,age)),pk(r,g,b),pk(r*.58,g*.58,b*.58));
+ }
+
+ // 3. boneco 3D articulado
+ if(drawChar){
+  const cyC=Math.cos(charState.yaw),syC=Math.sin(charState.yaw),ct=Math.cos(charState.tilt),stT=Math.sin(charState.tilt);
+  const bob=charState.flying?Math.sin(tNow*2.8)*.045*charState.scale:Math.abs(Math.sin(charState.walkPh))*.04*charState.moveAmt*charState.scale;
+  const swing=Math.sin(charState.walkPh)*.58*charState.moveAmt;
+  const flap=charState.flying?(.45+.32*Math.sin(charState.wingPh)):(.95+.08*Math.sin(charState.wingPh));
+  const sc=charState.scale;
+  for(let p=0;p<CHAR_PARTS.length;p++){
+   const pt=CHAR_PARTS[p],arr=pt.d,len=arr.length,kd=pt.kind;
+   let px=0,wyaw=0;
+   if(kd==='armL')px=charState.flying?-.36:-swing*.68;
+   else if(kd==='armR')px=charState.flying?-.36:swing*.68;
+   else if(kd==='legL')px=charState.flying?.26:swing;
+   else if(kd==='legR')px=charState.flying?.18:-swing;
+   else if(kd==='head')wyaw=Math.sin(tNow*1.3)*.06*(1-charState.moveAmt);
+   else if(kd==='wingL')wyaw=-flap;
+   else if(kd==='wingR')wyaw=flap;
+   const cpx=Math.cos(px),spx=Math.sin(px),cwy=Math.cos(wyaw),swy=Math.sin(wyaw);
+   for(let i=0;i<len;i+=10){
+    let lx=arr[i],ly=arr[i+1],lz=arr[i+2],nx=arr[i+3],ny=arr[i+4],nz=arr[i+5];
+    if(wyaw){
+     const tx1=lx*cwy+lz*swy,tz1=-lx*swy+lz*cwy;lx=tx1;lz=tz1;
+     const tnx=nx*cwy+nz*swy,tnz=-nx*swy+nz*cwy;nx=tnx;nz=tnz;
+    }
+    if(px){
+     const ty1=ly*cpx-lz*spx,tz1=ly*spx+lz*cpx;ly=ty1;lz=tz1;
+     const tny=ny*cpx-nz*spx,tnz=ny*spx+nz*cpx;ny=tny;nz=tnz;
+    }
+    lx+=pt.ox;ly+=pt.oy-.95;lz+=pt.oz;
+    if(charState.tilt){
+     const ty1=ly*ct-lz*stT,tz1=ly*stT+lz*ct;ly=ty1;lz=tz1;
+     const tny=ny*ct-nz*stT,tnz=ny*stT+nz*ct;ny=tny;nz=tnz;
+    }
+    ly+=.95;
+    const wx=charState.x+sc*(lx*cyC+lz*syC),wy=charState.y+bob+sc*ly,wz=charState.z+sc*(-lx*syC+lz*cyC);
+    const q=w2c(wx,wy,wz);
+    const nW=rot(nx*cyC+nz*syC,ny,-nx*syC+nz*cyC);
+    const isWing=kd==='wingL'||kd==='wingR';
+    const sh=isWing?(charState.flying?1.35:.95):(.68+.48*Math.max(0,(nW[0]*-.3+nW[1]*.72+nW[2]*.62)/.98));
+    const r=arr[i+6]*sh,g=arr[i+7]*sh,b=arr[i+8]*sh;
+    splat(q[0],q[1],q[2],arr[i+9]*sc,pk(r,g,b),pk(r*.62,g*.62,b*.62));
+   }
+  }
+  if(charState.flying){
+   const q=w2c(charState.x,charState.y+bob+sc*1.05,charState.z),dz=cd-q[2];
+   if(dz>.2){
+    const s=fov/dz,R=cl(Math.floor(.55*sc*s),4,Math.round(115*haloScale)),px=cX+q[0]*s,py=cY-q[1]*s;
+    for(let yy=Math.max(0,py-R|0);yy<Math.min(rh,py+R);yy++)for(let xx=Math.max(0,px-R|0);xx<Math.min(rw,px+R);xx++){
+     const d=((xx-px)**2+(yy-py)**2)/(R*R);if(d>=1)continue;
+     const gg=Math.exp(-d*3.4)*.24,i=yy*rw+xx,v=buf[i];
+     buf[i]=pk((v&255)+55*gg,((v>>8)&255)+165*gg,((v>>16)&255)+255*gg);
+    }
+   }
+  }
+ }
+
+ // 4. borboleta azul
+ const po=pose(tNow),amp=lerp(.95,.32,sm(R0,L0,tNow)),fp=amp*Math.sin(phNow),cp=Math.cos(po.pit),sp2=Math.sin(po.pit),cy2=Math.cos(po.yaw),sy2=Math.sin(po.yaw);
+ for(let i=0;i<NB;i++){
+  let x=BW[i*2],y=0,z=BW[i*2+1];const s=BS[i];
   if(s){const a=fp*s,c=Math.cos(a),sn=Math.sin(a);y=x*sn;x=x*c}
-  const y1=y*cp-z*sp2,z1=y*sp2+z*cp,wx=po.pos[0]+po.sc*(x*cy2+z1*sy2),wy=po.pos[1]+po.sc*y1-YC,wz=po.pos[2]+po.sc*(-x*sy2+z1*cy2),q=rot(wx,wy,wz),c=BC[i];
-  splat(q[0],q[1],q[2],(s?.016:.026)*po.sc,pk(c[0]*1.05,c[1]*1.05,c[2]*1.05),pk(c[0]*.6,c[1]*.6,c[2]*.6))}
- // halo azul
- {const q=rot(po.pos[0],po.pos[1]-YC,po.pos[2]),s=fov/(6.5-q[2]),R=Math.max(4,.62*s)|0,px=cX+q[0]*s,py=cY-q[1]*s;
-  for(let yy=Math.max(0,py-R|0);yy<Math.min(Hh,py+R);yy++)for(let xx=Math.max(0,px-R|0);xx<Math.min(W,px+R);xx++){const d=((xx-px)**2+(yy-py)**2)/(R*R);if(d>=1)continue;
-   const g=Math.exp(-d*3.2)*.3,i=yy*W+xx,v=u32[i];u32[i]=pk((v&255)+60*g,((v>>8)&255)+160*g,((v>>16)&255)+255*g)}}
- // partículas aditivas (com oclusão)
- for(const s of spk){const q=rot(s.p[0],s.p[1]-YC,s.p[2]),dz=6.5-q[2];if(dz<.3)continue;const k=fov/dz,x=Math.round(cX+q[0]*k),y=Math.round(cY-q[1]*k);
-  if(x<1||y<1||x>=W-1||y>=Hh-1||zb[y*W+x]<dz-.04)continue;const a=Math.pow(s.l,.8)*.95;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const w=(dx||dy)?((dx&&dy)?.3:.55):1,i=(y+dy)*W+x+dx,v=u32[i];u32[i]=pk((v&255)+s.c[0]*a*w,((v>>8)&255)+s.c[1]*a*w,((v>>16)&255)+s.c[2]*a*w)}}
+  const y1=y*cp-z*sp2,z1=y*sp2+z*cp,wx=po.pos[0]+po.sc*(x*cy2+z1*sy2),wy=po.pos[1]+po.sc*y1,wz=po.pos[2]+po.sc*(-x*sy2+z1*cy2),q=w2c(wx,wy,wz),c=BC[i];
+  splat(q[0],q[1],q[2],(s?.016:.026)*po.sc,pk(c[0]*1.05,c[1]*1.05,c[2]*1.05),pk(c[0]*.6,c[1]*.6,c[2]*.6));
+ }
+ // halo azul da borboleta
+ {
+  const q=w2c(po.pos[0],po.pos[1],po.pos[2]),dz=cd-q[2];
+  if(dz>.2){
+   const s=fov/dz,R=cl(Math.floor(.62*s),4,Math.round(125*haloScale)),px=cX+q[0]*s,py=cY-q[1]*s;
+   for(let yy=Math.max(0,py-R|0);yy<Math.min(rh,py+R);yy++)for(let xx=Math.max(0,px-R|0);xx<Math.min(rw,px+R);xx++){
+    const d=((xx-px)**2+(yy-py)**2)/(R*R);if(d>=1)continue;
+    const g=Math.exp(-d*3.2)*.3,i=yy*rw+xx,v=buf[i];
+    buf[i]=pk((v&255)+60*g,((v>>8)&255)+160*g,((v>>16)&255)+255*g);
+   }
+  }
+ }
+
+ // 5. partículas aditivas (com oclusão)
+ const spkR=cl(Math.round(haloScale),1,3);
+ for(const s of spkList){
+  const q=w2c(s.p[0],s.p[1],s.p[2]),dz=cd-q[2];if(dz<.16)continue;
+  const k=fov/dz,x=Math.round(cX+q[0]*k),y=Math.round(cY-q[1]*k);
+  if(x<spkR||y<spkR||x>=rw-spkR||y>=rh-spkR||zbuf[y*rw+x]<dz-.04)continue;
+  const a=Math.pow(s.l,.8)*.95;
+  for(let dy=-spkR;dy<=spkR;dy++)for(let dx=-spkR;dx<=spkR;dx++){
+   const dist=Math.hypot(dx,dy);if(dist>spkR+.25)continue;
+   const w=dist===0?1:Math.exp(-(dist*dist)/(spkR*.85))*.62;
+   const i=(y+dy)*rw+x+dx,v=buf[i];
+   buf[i]=pk((v&255)+s.c[0]*a*w,((v>>8)&255)+s.c[1]*a*w,((v>>16)&255)+s.c[2]*a*w);
+  }
+ }
+}
+
+// ---- loop principal de renderização
+function size(){
+ const iw=innerWidth,ih=innerHeight,k=Math.sqrt(400000/(iw*ih));
+ W=Math.round(iw*k);Hh=Math.round(ih*k);cv.width=W;cv.height=Hh;
+ img=cx.createImageData(W,Hh);u32=new Uint32Array(img.data.buffer);zb=new Float32Array(W*Hh);
+}
+
+function frame(now){
+ const dt=Math.min((now-last)/1000,.05);last=now;
+ const idleSway=(userDragged||everMoved||camFollow)?0:.24*Math.sin(TAU*T/16);
+ const az=.05+azU+idleSway,el=cl((camFollow?.22:.19)+elU,-.65,1.05);
+
+ if(!paused&&!wpOpen){
+  T+=dt;updateChar(dt,az);emit(T,dt);
+  const fr=lerp(2.6,.9,sm(R0,L0,T));ph+=TAU*fr*dt;
+  for(const s of spk){s.p[0]+=s.v[0]*dt;s.p[1]+=s.v[1]*dt;s.p[2]+=s.v[2]*dt;s.v[1]-=.45*dt;s.l-=s.d*dt}
+  spk=spk.filter(s=>s.l>0);
+ }
+ if(!paused)tickSynth(dt);
+
+ let tTx,tTy,tTz,tDist;
+ if(camFollow){
+  tTx=ch.x;tTy=ch.y+ch.scale*1.05;tTz=ch.z;
+  tDist=cl(ch.scale*4.5+.28,.55,6.6)/zU;
+ }else{
+  tTx=0;tTy=-.08;tTz=0;
+  tDist=6.9/(lerp(1,1.14,sm(R0,L0+2,T))*zU);
+ }
+ const ck=1-Math.exp(-8*dt);
+ camTx=lerp(camTx,tTx,ck);camTy=lerp(camTy,tTy,ck);camTz=lerp(camTz,tTz,ck);camDist=lerp(camDist,tDist,ck);
+
+ const S0=Math.min(W/4.6,Hh/5),fov=S0*6.5,cX=W/2,cY=Hh*(camFollow?.52:.47);
+ const MAX_B=camDist<1.8?22:10;
+
+ renderScene({
+  W,Hh,u32,zb,tNow:T,phNow:ph,az,el,camTx,camTy,camTz,camDist,fov,cX,cY,maxB:MAX_B,
+  drawChar:true,charState:ch,spkList:spk,bgAura:false,ambientStars:false,bevelScale:1,haloScale:1,drawFloor:true
+ });
+
  cx.putImageData(img,0,0);
  $('pg').style.width=(cl(T/L0,0,1)*100).toFixed(1)+'%';
- const st=T<H0?'A borboleta desperta…':T<R0?'O buquê nasce onde o brilho cai…':'Buquê completo';$('st').textContent=st;
+ const stBase=T<H0?'A borboleta desperta…':T<R0?'O buquê nasce onde o brilho cai…':'Buquê completo';
+ $('st').textContent=everMoved||ch.scale<.99?`${stBase} · ${ch.flying?'Voando':'Andando'} · ${Math.round(ch.scale*100)}%`:stBase;
  $('dot').style.background=T<H0?'#4cc9ff':T<R0?'#f472b6':'#fda4af';
- requestAnimationFrame(frame)}
-// ---- controles
+ requestAnimationFrame(frame);
+}
+
+// ---- gerador inteligente de wallpaper conforme a tela do dispositivo
+const wpBtn=$('wp'),wpOv=$('wpOv'),wpClose=$('wpClose'),wpDetect=$('wpDetect');
+const wpImg=$('wpImg'),wpBadge=$('wpBadge'),wpLoad=$('wpLoad'),wpRes=$('wpRes');
+const wpModeClassic=$('wpModeClassic'),wpModeCurrent=$('wpModeCurrent');
+const wpChar=$('wpChar'),wpStars=$('wpStars'),wpMeta=$('wpMeta');
+const wpDl=$('wpDl'),wpSh=$('wpSh'),wpRe=$('wpRe'),wpNote=$('wpNote');
+
+let wpMode='classic',wpBlob=null,wpUrl=null,wpFileName='wallpaper-buque-lirios.png',wpGenId=0,lastAutoSize='';
+
+function formatRatio(w,h){
+ const r=w/h;
+ const known=[
+  [9/20,'9:20'],[9/19.5,'9:19.5'],[9/19,'9:19'],[9/16,'9:16'],[3/4,'3:4'],[4/5,'4:5'],
+  [1,'1:1'],[4/3,'4:3'],[3/2,'3:2'],[16/10,'16:10'],[16/9,'16:9'],[21/9,'21:9'],[32/9,'32:9']
+ ];
+ for(const[v,lbl]of known)if(Math.abs(r-v)<.045)return lbl;
+ const gcd=(a,b)=>b?gcd(b,a%b):a;
+ const g=gcd(w,h);
+ const rw=Math.round(w/g),rh=Math.round(h/g);
+ return (rw<=32&&rh<=32)?`${rw}:${rh}`:(r>=1?`${r.toFixed(2)}:1`:`1:${(1/r).toFixed(2)}`);
+}
+
+function detectDeviceScreen(){
+ const sw=Math.max(1,window.screen.width||innerWidth||1920);
+ const sh=Math.max(1,window.screen.height||innerHeight||1080);
+ const dpr=Math.max(1,window.devicePixelRatio||1);
+ let lw=sw,lh=sh;
+ if(isCoarse&&((innerWidth>innerHeight)!==(sw>sh))){lw=sh;lh=sw}
+ const rawW=Math.round(lw*dpr),rawH=Math.round(lh*dpr);
+ const MAX_DIM=4096;
+ let w=rawW,h=rawH,capped=false;
+ if(w>MAX_DIM||h>MAX_DIM){
+  const k=MAX_DIM/Math.max(w,h);
+  w=Math.round(w*k);h=Math.round(h*k);capped=true;
+ }
+ if(w<480&&h<480){
+  const k=1080/Math.max(w,h);
+  w=Math.round(w*k);h=Math.round(h*k);
+ }
+ const aspect=w/h;
+ const isMobile=aspect<.85||(isCoarse&&Math.min(lw,lh)<=600);
+ const isTablet=!isMobile&&isCoarse;
+ const label=isMobile?'Celular':isTablet?'Tablet':'Desktop';
+ const orientation=aspect<.9?'Retrato':aspect>1.1?'Paisagem':'Quadrado';
+ return{w,h,rawW,rawH,dpr,aspect,label,orientation,capped,ratio:formatRatio(w,h)};
+}
+
+function resolveTargetSize(){
+ const dev=detectDeviceScreen();
+ const v=wpRes.value;
+ if(v==='auto')return{w:dev.w,h:dev.h,dev,source:`Automático (${dev.label})`};
+ if(v==='flip')return{w:dev.h,h:dev.w,dev,source:`Invertido (${dev.h<dev.w?'Paisagem':'Retrato'})`};
+ const parts=v.split('x');
+ const w=parseInt(parts[0],10),h=parseInt(parts[1],10);
+ return{w,h,dev,source:`Preset ${formatRatio(w,h)}`};
+}
+
+function makeClassicSparkles(seed){
+ const rr=mkRng(seed),arr=[];
+ // brilho suave ao redor da borboleta pousada e subindo pelo topo
+ for(let i=0;i<110;i++){
+  const nearB=rr()<.58;
+  const px=nearB?(REST[0]+(rr()-.5)*1.45):((rr()-.5)*2.8);
+  const py=nearB?(REST[1]+(rr()-.35)*1.15):(-1.2+rr()*3.2);
+  const pz=nearB?(REST[2]+(rr()-.5)*.95):((rr()-.5)*2.0);
+  arr.push({p:[px,py,pz],l:.35+rr()*.65,c:PAL[(rr()*PAL.length)|0]});
+ }
+ return arr;
+}
+
+function generateWallpaper(){
+ const myId=++wpGenId;
+ const{w:outW,h:outH,dev}=resolveTargetSize();
+ if(wpRes.value==='auto')lastAutoSize=`${dev.w}x${dev.h}`;
+ const aspect=outW/outH;
+ const ratioLbl=formatRatio(outW,outH);
+ const dprTxt=Number.isInteger(dev.dpr)?dev.dpr.toFixed(0):dev.dpr.toFixed(2).replace(/0$/,'');
+ wpDetect.textContent=`Tela detectada: ${dev.label} ${dev.w} × ${dev.h} px (${dev.ratio} · ${dev.orientation} · DPR ${dprTxt}×)${dev.capped?' · ajustado ao máx. 4096 px':''}`;
+
+ const useClassic=wpMode==='classic';
+ const incChar=wpChar.checked;
+ const useStars=wpStars.checked;
+
+ const isPortrait=aspect<.85;
+ const isUltrawide=aspect>2.0;
+ const isSquare=aspect>=.85&&aspect<1.15;
+
+ let fitDesc;
+ if(useClassic){
+  if(isPortrait)fitDesc='Enquadramento Retrato: buquê levemente abaixo do centro, deixando espaço limpo no topo para o relógio da tela de bloqueio.';
+  else if(isUltrawide)fitDesc='Enquadramento Ultrawide: buquê preservado pela altura no centro, com fundo estrelado estendido nas laterais.';
+  else if(isSquare)fitDesc='Enquadramento Tablet/Quadrado: proporção equilibrada com margem confortável em todos os lados.';
+  else fitDesc='Enquadramento Paisagem: composição centralizada com margem lateral ideal para ícones da área de trabalho.';
+ }else{
+  fitDesc=`Captura fiel do momento atual (${Math.round(cl(T/L0,0,1)*100)}% da animação${incChar?`, boneco ${Math.round(ch.scale*100)}%`:''}), renderizado em ${outW} × ${outH} px nativos.`;
+ }
+ wpMeta.textContent=fitDesc;
+ wpLoad.hidden=false;
+ wpNote.textContent='';
+ wpBadge.textContent=`${outW} × ${outH} · ${ratioLbl}`;
+
+ setTimeout(()=>{
+  if(myId!==wpGenId)return;
+  try{
+   const off=document.createElement('canvas');
+   off.width=outW;off.height=outH;
+   const octx=off.getContext('2d');
+   const oimg=octx.createImageData(outW,outH);
+   const ou32=new Uint32Array(oimg.data.buffer);
+   const ozb=new Float32Array(outW*outH);
+
+   const minDim=Math.min(outW,outH);
+   const haloScale=cl(minDim/520,.9,3.2);
+   const bevelScale=minDim>=900?2:1;
+
+   let tNow,phNow,az,el,tx,ty,tz,cd,fov,cX,cY,maxB,charCopy,spkList;
+   if(useClassic){
+    tNow=L0+2.5;
+    phNow=.45;
+    az=.08;
+    el=.19;
+    cd=6.9;
+    // estado do boneco no modo clássico (mantém a escala/pose se ele estiver próximo, senão posiciona com elegância)
+    charCopy={...ch};
+    let wSpan=3.68,hSpan=4.18;
+    tx=0;ty=-.14;tz=0;
+    if(incChar){
+     const far=Math.hypot(ch.x,ch.z)>2.5||ch.y<-1.96||ch.y>2.2;
+     if(far){
+      charCopy.x=1.32;charCopy.y=GROUND_Y;charCopy.z=.92;charCopy.yaw=-.52;charCopy.tilt=.02;charCopy.flying=false;charCopy.moveAmt=0;
+     }
+     if(charCopy.scale>=.45){
+      const leftBound=Math.min(-1.68,charCopy.x-charCopy.scale*.55);
+      const rightBound=Math.max(1.68,charCopy.x+charCopy.scale*.55);
+      wSpan=Math.max(3.9,rightBound-leftBound+.45);
+      tx=(leftBound+rightBound)*.5;
+     }
+    }
+    let sBase;
+    if(isPortrait){
+     sBase=Math.min((outW*.88)/(wSpan*1.16),(outH*.58)/(hSpan*1.16));
+     cX=outW*.5;
+     cY=outH*(aspect<.52?.585:.555);
+    }else if(isSquare){
+     sBase=Math.min((outW*.82)/(wSpan*1.16),(outH*.74)/(hSpan*1.16));
+     cX=outW*.5;cY=outH*.52;
+    }else{
+     sBase=Math.min((outW*.76)/(wSpan*1.16),(outH*.78)/(hSpan*1.16));
+     cX=outW*.5;cY=outH*.51;
+    }
+    fov=sBase*cd;
+    maxB=cl(Math.round(minDim/14),24,92);
+    spkList=makeClassicSparkles(20261218);
+   }else{
+    tNow=T;phNow=ph;
+    const idleSway=(userDragged||everMoved||camFollow)?0:.24*Math.sin(TAU*T/16);
+    az=.05+azU+idleSway;
+    el=cl((camFollow?.22:.19)+elU,-.65,1.05);
+    tx=camTx;ty=camTy;tz=camTz;cd=camDist;
+    const S0=Math.min(outW/4.6,outH/5);
+    fov=S0*6.5;
+    cX=outW*.5;
+    cY=outH*(camFollow?.52:.47);
+    maxB=cl(Math.round((cd<1.8?32:16)*(minDim/480)),14,96);
+    charCopy={...ch};
+    spkList=spk;
+   }
+
+   renderScene({
+    W:outW,Hh:outH,u32:ou32,zb:ozb,
+    tNow,phNow,az,el,camTx:tx,camTy:ty,camTz:tz,camDist:cd,fov,cX,cY,maxB,
+    drawChar:incChar,charState:charCopy,spkList,
+    bgAura:useStars,ambientStars:useStars,starSeed:useClassic?20261218:(Math.floor(T*10)+919),
+    bevelScale,haloScale,drawFloor:true
+   });
+
+   octx.putImageData(oimg,0,0);
+   wpFileName=`wallpaper-buque-lirios-${outW}x${outH}.png`;
+
+   off.toBlob(blob=>{
+    if(myId!==wpGenId)return;
+    wpLoad.hidden=true;
+    if(!blob){wpNote.textContent='Não foi possível gerar o arquivo PNG neste navegador.';return}
+    if(wpUrl)URL.revokeObjectURL(wpUrl);
+    wpBlob=blob;
+    wpUrl=URL.createObjectURL(blob);
+    wpImg.src=wpUrl;
+    const mb=(blob.size/1048576).toFixed(blob.size>=1048576?2:1);
+    const szTxt=blob.size>=1048576?`${mb} MB`:`${Math.round(blob.size/1024)} KB`;
+    wpBadge.textContent=`${outW} × ${outH} · ${ratioLbl} · ${szTxt}`;
+    // mostra Compartilhar apenas em dispositivos que suportam envio de imagem (ex.: Android/iOS)
+    try{
+     const testFile=new File([blob],wpFileName,{type:'image/png'});
+     wpSh.hidden=!(navigator.canShare&&navigator.canShare({files:[testFile]}));
+    }catch{wpSh.hidden=true}
+   },'image/png');
+  }catch(err){
+   wpLoad.hidden=true;
+   wpNote.textContent='Memória insuficiente para essa resolução. Tente um tamanho menor.';
+  }
+ },30);
+}
+
+function openWallpaper(){
+ const d0=detectDeviceScreen();lastAutoSize=`${d0.w}x${d0.h}`;
+ wpOpen=true;
+ keys.clear();
+ wpOv.hidden=false;
+ generateWallpaper();
+}
+function closeWallpaper(){
+ wpOpen=false;
+ wpOv.hidden=true;
+}
+
+wpBtn.onclick=openWallpaper;
+wpClose.onclick=closeWallpaper;
+wpOv.addEventListener('click',e=>{if(e.target===wpOv)closeWallpaper()});
+wpRes.onchange=generateWallpaper;
+wpChar.onchange=generateWallpaper;
+wpStars.onchange=generateWallpaper;
+wpRe.onclick=generateWallpaper;
+wpModeClassic.onclick=()=>{
+ wpMode='classic';wpModeClassic.classList.add('on');wpModeCurrent.classList.remove('on');generateWallpaper();
+};
+wpModeCurrent.onclick=()=>{
+ wpMode='current';wpModeCurrent.classList.add('on');wpModeClassic.classList.remove('on');generateWallpaper();
+};
+wpDl.onclick=()=>{
+ if(!wpUrl){wpNote.textContent='Aguarde a imagem terminar de gerar.';return}
+ const a=document.createElement('a');
+ a.href=wpUrl;a.download=wpFileName;
+ document.body.appendChild(a);a.click();a.remove();
+ wpNote.textContent=`Download iniciado: ${wpFileName}`;
+};
+wpSh.onclick=async()=>{
+ if(!wpBlob)return;
+ try{
+  const file=new File([wpBlob],wpFileName,{type:'image/png'});
+  await navigator.share({files:[file],title:'Wallpaper · Buquê de Lírios 3D'});
+ }catch(e){
+  if(e&&e.name!=='AbortError')wpNote.textContent='Use "Baixar PNG" para salvar a imagem.';
+ }
+};
+
+// ---- controles gerais + órbita da câmera
 $('rp').onclick=()=>{T=0;ph=0;spk=[];paused=false;$('pz').textContent='Pausar';resetAudioTimeline();playActive()};
 $('pz').onclick=()=>{paused=!paused;$('pz').textContent=paused?'Continuar':'Pausar';playActive()};
-const ptr=new Map();let pd=0;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);pd=0});
-cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;
- if(ptr.size==2){const a=[...ptr.values()],d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);ptr.set(e.pointerId,[e.clientX,e.clientY]);
-  const b=[...ptr.values()],d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);zU=cl(zU*(d1/Math.max(d0,1)),.6,2.2);return}
- azU+=(e.clientX-o[0])*.008;elU=cl(elU+(e.clientY-o[1])*.006,-.8,.8);ptr.set(e.pointerId,[e.clientX,e.clientY])});
-const up=e=>ptr.delete(e.pointerId);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{e.preventDefault();zU=cl(zU*Math.exp(-e.deltaY*.001),.6,2.2)},{passive:false});
-addEventListener('resize',size);size();playActive();requestAnimationFrame(frame);
+
+const ptr=new Map();
+cv.addEventListener('pointerdown',e=>{if(wpOpen)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY])});
+cv.addEventListener('pointermove',e=>{
+ if(wpOpen)return;
+ const o=ptr.get(e.pointerId);if(!o)return;userDragged=true;
+ if(ptr.size==2){
+  const a=[...ptr.values()],d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);
+  ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  const b=[...ptr.values()],d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);
+  zU=cl(zU*(d1/Math.max(d0,1)),.55,3.8);return;
+ }
+ azU+=(e.clientX-o[0])*.008;elU=cl(elU+(e.clientY-o[1])*.006,-.85,.85);
+ ptr.set(e.pointerId,[e.clientX,e.clientY]);
+});
+const up=e=>ptr.delete(e.pointerId);
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{if(wpOpen)return;e.preventDefault();zU=cl(zU*Math.exp(-e.deltaY*.001),.55,3.8)},{passive:false});
+
+addEventListener('resize',()=>{size();if(wpOpen&&wpRes.value==='auto'){const d=detectDeviceScreen(),k=`${d.w}x${d.h}`;if(k!==lastAutoSize){lastAutoSize=k;generateWallpaper();}}});
+syncModeUI();setScale(1,false);updateHint();size();playActive();requestAnimationFrame(frame);
 })();
 </script>
 </body>
